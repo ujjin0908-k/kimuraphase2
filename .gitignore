@@ -1,0 +1,5 @@
+.claude/*.usage-zero.bak
+.usage-zero/
+graphify-out/*
+!graphify-out/GRAPH_REPORT.md
+!graphify-out/graph.json

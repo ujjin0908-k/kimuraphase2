@@ -1,0 +1,45 @@
+{
+  "extraKnownMarketplaces": {
+    "usage-zero": {
+      "source": {
+        "source": "github",
+        "repo": "ujjin0908-k/Zero-Usage"
+      }
+    },
+    "ponytail": {
+      "source": {
+        "source": "github",
+        "repo": "DietrichGebert/ponytail"
+      }
+    }
+  },
+  "enabledPlugins": {
+    "usage-zero@usage-zero": true,
+    "ponytail@ponytail": true
+  },
+  "permissions": {
+    "ask": [
+      "Bash(git push:*)",
+      "Bash(gh pr create:*)",
+      "Bash(gh pr merge:*)",
+      "Bash(netlify deploy:*)",
+      "Bash(vercel deploy:*)",
+      "Bash(rm -rf:*)",
+      "mcp__github__create_pull_request",
+      "mcp__github__merge_pull_request"
+    ]
+  },
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash \"$CLAUDE_PROJECT_DIR/.claude/hooks/usage-zero-cloud.sh\"",
+            "timeout": 300
+          }
+        ]
+      }
+    ]
+  }
+}

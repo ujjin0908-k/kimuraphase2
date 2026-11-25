@@ -1,0 +1,99 @@
+{
+  "setupAt": "2026-11-25T07:07:38.805Z",
+  "updatedAt": "2026-11-25T07:07:38.809Z",
+  "addons": [
+    "usage-zero",
+    "statusline",
+    "caveman",
+    "ponytail",
+    "graphify",
+    "gates"
+  ],
+  "added": {
+    "ask": [
+      "Bash(git push:*)",
+      "Bash(gh pr create:*)",
+      "Bash(gh pr merge:*)",
+      "Bash(netlify deploy:*)",
+      "Bash(vercel deploy:*)",
+      "Bash(rm -rf:*)",
+      "mcp__github__create_pull_request",
+      "mcp__github__merge_pull_request"
+    ],
+    "plugins": [
+      "usage-zero@usage-zero",
+      "ponytail@ponytail"
+    ]
+  },
+  "history": [
+    {
+      "at": "2026-11-25T07:07:38.809Z",
+      "on": [
+        "usage-zero",
+        "statusline",
+        "caveman",
+        "ponytail",
+        "graphify",
+        "gates"
+      ],
+      "off": [],
+      "changes": [
+        {
+          "file": ".claude/settings.json",
+          "add": [
+            "marketplace usage-zero (github: ujjin0908-k/Zero-Usage)",
+            "enabledPlugins \"usage-zero@usage-zero\": true",
+            "marketplace ponytail (github: DietrichGebert/ponytail)",
+            "enabledPlugins \"ponytail@ponytail\": true",
+            "ask before Bash(git push:*)",
+            "ask before Bash(gh pr create:*)",
+            "ask before Bash(gh pr merge:*)",
+            "ask before Bash(netlify deploy:*)",
+            "ask before Bash(vercel deploy:*)",
+            "ask before Bash(rm -rf:*)",
+            "ask before mcp__github__create_pull_request",
+            "ask before mcp__github__merge_pull_request",
+            "SessionStart hook: install the add-ons in cloud sessions"
+          ],
+          "remove": []
+        },
+        {
+          "file": ".claude/hooks/usage-zero-cloud.sh",
+          "add": [
+            "cloud sessions install the add-ons at startup"
+          ],
+          "remove": []
+        },
+        {
+          "file": "CLAUDE.md",
+          "add": [
+            "**Router:** before a non-trivial task, pick a tier. Easy (search, grep, reading long files or logs) goes to the `usage-zero:haiku-scout` sub…",
+            "**Token diet:** never read a file over about 2,000 lines whole (grep, then read line ranges). Subagents return short summaries, never raw ou…",
+            "**Caveman:** reply tersely by default (caveman lite): no preamble, no recap, no filler, keep every fact, command, path and error exact. Full…",
+            "**Ponytail:** after building, run `/ponytail-review` before other reviews. Record known limits as `shortcut: <limit>, <when to upgrade>`.",
+            "**Graphify:** if `graphify-out/GRAPH_REPORT.md` exists, read it before grepping, and use `graphify query \"...\"` for \"how does X connect to Y…"
+          ],
+          "remove": []
+        },
+        {
+          "file": ".gitignore",
+          "add": [
+            ".claude/*.usage-zero.bak",
+            ".usage-zero/",
+            "graphify-out/*",
+            "!graphify-out/GRAPH_REPORT.md",
+            "!graphify-out/graph.json"
+          ],
+          "remove": []
+        },
+        {
+          "file": "~/.claude/settings.json",
+          "add": [
+            "statusLine: Usage Zero (today, 5-hour window, savings)"
+          ],
+          "remove": []
+        }
+      ]
+    }
+  ]
+}
