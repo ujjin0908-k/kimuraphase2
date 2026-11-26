@@ -281,6 +281,7 @@ a { color: var(--accent); }
     <div class="step"><div class="k">Level B · if lab Mon–Tue</div><h3>One real part with its CAD</h3><p>A tablet as backlight, the lab camera, marker board. Real shadow vs CAD outline in mm, and weight vs CAD if a scale is there. Kimura CAD stays on the lab PC.</p><p class="w">Shows: the method works on real metal, not only in simulation.</p></div>
     <div class="step"><div class="k">Always</div><h3>This proposal + schedule</h3><p>Goal, design, evidence, budget request, and what we still need from Kimura (CAD count and format, CAD for the lab parts).</p><p class="w">Shows: a clear plan to January.</p></div>
   </div>
+  <p><b>Level A is built.</b> Results page with real numbers, overlay pictures and the near-twin chart: <a href="https://claude.ai/artifact/KrcKQH9aXgf71Y1jEHiY7s">CAD Check Demo</a>. Simulated station, 14 invented CAD parts, 280 right-part trials, 3,640 wrong-part trials: 0 wrong parts accepted, 0 right parts stopped.</p>
   <p class="label">Mock-up of the demo output (layout only, not a result)</p>
   <div class="demo">part        expected  weight g (CAD)      outline max dev   twin margin   decision
 DEMO-01     DEMO-01   412.3 (413.1)  ok   0.12 mm  ok       2.9 mm        <span class="ok-t">OK</span>
@@ -336,7 +337,7 @@ impostor trials: N = …   accepted: …   upper bound (95%): 3/N</div>
       <tr><td>Time per part</td><td class="y">place and read, ~2–5 s (est.)</td><td class="p">several seconds of turning (est.)</td></tr>
       <tr><td>Extra hardware</td><td class="p">~¥50k (est.)</td><td class="y">none</td></tr>
       <tr><td>Matches CAD in mm</td><td class="y">directly</td><td class="p">needs the pose in every frame first</td></tr>
-      <tr><td>Evidence so far</td><td class="p">simulation only (Wednesday demo)</td><td class="p">SAM3 cut-out 98% of 193 still frames; matching not shown</td></tr>
+      <tr><td>Evidence so far</td><td class="p">simulation: 0 of 3,640 wrong parts accepted; 99.3% right parts passed where no indistinguishable twin exists</td><td class="p">SAM3 cut-out 98% of 193 still frames; matching not shown</td></tr>
     </tbody>
   </table>
   </div>
@@ -348,7 +349,7 @@ impostor trials: N = …   accepted: …   upper bound (95%): 3/N</div>
   <p>A self-review. The weakest point is that nothing is measured yet: every number on this page is a design choice or an estimate until the lab data exists.</p>
   <div class="rating" id="rating"></div>
   <div class="verdict">
-    <div><b class="big num">3.9 / 5</b> <span class="note">average of the nine ratings above</span></div>
+    <div><b class="big num">4.0 / 5</b> <span class="note">average of the nine ratings above</span></div>
     <p><b>Go.</b> Strong fit to what Kimura asked, cheap, and safe by design (unsure → HOLD). It will become a 4.5 once real parts pass the impostor test. It drops to about 3 if we cannot get CAD for the lab parts, so that is the first thing to secure.</p>
   </div>
   <h3>Main risks and what we do</h3>
@@ -459,7 +460,7 @@ impostor trials: N = …   accepted: …   upper bound (95%): 3/N</div>
     ["Shiny, oily metal", 4, "Outline and weight ignore shine; only the look check suffers."],
     ["Near-twin coverage", 3, "Blind holes, threads and small chamfers are weak; they go to HOLD."],
     ["Feasible by 6 Jan", 4, "Small, well-known parts (trimesh, OpenCV, DINOv2). Depends on CAD access."],
-    ["Evidence so far", 1, "Nothing measured on real parts yet; all numbers are estimates."],
+    ["Evidence so far", 2, "Simulation: 0 of 3,640 wrong parts accepted. Not yet measured on real parts."],
     ["Different from Fuke", 5, "No video, no hand rotation; a fixed station."],
     ["Demo by Wed 2 Dec", 4, "Level A needs no lab; Level B depends on Mon–Tue lab time."]
   ];

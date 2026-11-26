@@ -150,6 +150,16 @@ def render(r: dict, ex: list) -> str:
         f'<b>{_e(e["label"])}</b><span class="mono small">weight {e["weight_g"]:.1f} g (CAD {e["cad_g"]:.1f}) · outline {e["outline_mm"]:.2f} mm</span>'
         f'<span class="small">{_e("; ".join(e["reasons"]))}</span></figcaption></figure>'
         for e in ex)
+    gh = [t for t in trials if t["kind"] == "genuine" and t["verdict"] == "HOLD"]
+    rival = [t for t in gh if any(x.startswith("also fits") for x in t["reasons"])]
+    pairs = Counter(tuple(sorted([t["true_part"]] + [x for x in t["reasons"] if x.startswith("also fits")][0][10:].split(", "))) for t in rival)
+    in_pairs = {pn for k in pairs for pn in k}
+    clean = [t for t in trials if t["kind"] == "genuine" and t["true_part"] not in in_pairs]
+    clean_ok = sum(1 for t in clean if t["verdict"] == "OK")
+    hold_note = (f"{len(rival)} of {len(gh)} holds happened because another CAD in the library fits just as well "
+                 f"({', '.join(' / '.join(k) for k, _ in pairs.most_common(4))}). Weight and outline cannot separate those, "
+                 f"so the gate asks a person instead of guessing. For the {len({t['true_part'] for t in clean})} part numbers "
+                 f"without such a twin, {clean_ok} of {len(clean)} right parts passed ({_pct(clean_ok, len(clean))}).")
     reasons = "".join(f"<li>{_e(k)}: {v}</li>" for k, v in hold_reasons.most_common())
     return _template().substitute(
         n_shots=r["n_test_shots"], n_cal=r["n_cal_shots"], n_parts=len(r["library"]),
@@ -164,7 +174,7 @@ def render(r: dict, ex: list) -> str:
         w_abs=th["weight_abs_g"], w_rel=th["weight_rel"] * 100,
         cam_h=cfg["cam_h"], mmpp=cfg["mm_per_px"], place=cfg["place_sd_mm"], scale_err=cfg["scale_err_sd"] * 100,
         blur=cfg["blur_px"], noise=cfg["noise_grey"], dens=cfg["density_sd"] * 100, oil=cfg["oil_g_max"], scale_sd=cfg["scale_sd_g"],
-        lib_rows=lib_rows, per=per, cards=cards, chart=_strip_chart(trials, th), reasons=reasons or "<li>none</li>")
+        lib_rows=lib_rows, hold_note=_e(hold_note), per=per, cards=cards, chart=_strip_chart(trials, th), reasons=reasons or "<li>none</li>")
 
 
 def _why(pn, trials):

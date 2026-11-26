@@ -24,8 +24,18 @@ Start here in the next chat. Private repo: `ujjin0908-k/kimuraphase2` (team has 
 - Wrote `docs/GOAL.md` (Kimura's ask, done-means, targets) and `docs/PLAN.md` (gate design, hardware ≈ ¥50k, test set, schedule to 13 Jan). CLAUDE.md points every chat to both.
 - Research round 4 (sensors + conventional/novel methods) in `docs/research.md`. Added: backlight silhouette (shine-proof), scan gate, conformal/calibrated hold, tap test as experiment.
 
+## Session 4 (26 Nov)
+- Owner: no barcode; core = match part to CAD. Wednesday 2 Dec = pitch to engineers next to Fuke's plan.
+- Proposal page (with §10 vs Fuke): https://claude.ai/artifact/TLawsxfD8PqsviprLrZ3GL (`docs/proposal.html`).
+- Built `cadcheck` (Level A): `src/cadcheck/`, 8 tests, `.venv` local. Results page: https://claude.ai/artifact/KrcKQH9aXgf71Y1jEHiY7s (`docs/demo-results.html`).
+  Test run: 0/3,640 wrong accepted (library setting); right parts 195/280 OK, 85 HOLD (83 from indistinguishable twin pairs), 0 STOP; 139/140 OK for parts without such a twin; 0.58 s/part. Stress test (twin CAD missing): 78 accepted, all blind-hole / mirror / flange-on-edge pairs.
+- shortcut: simulated photos are cleaner than real ones (no glare, burrs, oil edges); upgrade = Level B lab photos.
+- shortcut: no photo-vs-render check yet; blind holes and mirror parts go to HOLD.
+
 ## Next
-Follow `docs/PLAN.md` schedule row "26–29 Nov": code skeleton + MVIP prototype, Kimura questions, ask Prof. for scale + backlight.
+1. Level B on lab PC (Mon–Tue): one real part + its CAD (STL), tablet backlight, ArUco marker 40 mm: `cadcheck check --cad X.stl --photo shot.png --marker-mm 40 --weight W --library cad/`.
+2. Prepare the Wednesday pitch (2–3 Japanese lines; show results page + live `cadcheck` run).
+3. Ask Prof. for scale + backlight; Kimura questions (CAD count/format, CAD for lab parts).
 
 ## Rules
 See `CLAUDE.md`. No Kimura data in the repo; estimates labelled; wrong parts accepted = 0; update the vault "Artifacts & Handover" note at session end.
