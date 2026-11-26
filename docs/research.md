@@ -68,7 +68,7 @@ Commercial turnkey (Keyence IM-8000 ≈ $40k used, src) does the silhouette idea
 
 | Group | Method | Wrong-accepted story | Fit |
 |---|---|---|---|
-| Conventional | **Barcode scan gate** (sheet barcode vs bag/label) | deterministic; silent only if wrong part already in right bag | 5 |
+| Conventional | Barcode scan gate (sheet barcode vs bag/label) | deterministic; silent only if wrong part already in right bag | dropped 26 Nov (owner: out of scope, project = CAD matching) |
 | Conventional | **Weight gate** (expected = CAD volume × density, or first good part) | separation computable from CAD | 4 |
 | Conventional | Part-specific nest / go-no-go jig (3D printed) | physical refusal; costly per part | 3 (only for worst look-alike pairs) |
 | Conventional | Commercial vision (Keyence IV4, Ricoh SC-10A, NEC image+weight) | vendor claims only; accept rate unpublished | 3 (budget) |

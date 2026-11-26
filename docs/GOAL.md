@@ -10,6 +10,8 @@ Kimura engineers' own questions (mid-term, 11 Nov 2026):
 
 So the hard case is **near-identical parts** (same look, different hole/size/feature), not obviously different parts.
 
+**How: match the physical part to its CAD model.** The CAD is the reference for every check (weight, outline, appearance). Barcode/label checks are out of scope.
+
 ## Done means
 
 A worker at packing puts the part down, and within seconds the system says one of:
@@ -29,7 +31,7 @@ Measured on a labelled test set kept back until the end:
 ## Constraints (from Kimura and the project)
 
 - High-mix, small batches, new parts keep coming → cannot train on many photos per part.
-- Every part number comes from Phase 1 OCR; **CAD exists for some parts** (received).
+- Every part number comes from Phase 1 OCR; **CAD exists for some parts** (received). Parts without CAD → hold.
 - Runs locally on one PC (RTX 5070 Ti). No cloud without Kimura's approval.
 - Cheap hardware; must fit the packing table and the worker's flow.
 - Unsure → on hold, never a guess.

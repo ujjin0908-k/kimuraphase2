@@ -1,6 +1,6 @@
 # Phase 2 brainstorm
 
-Status: **decided 26 Nov** — lead candidate (§5 multi-signal gate) confirmed by owner. Code ported into this repo (not a dependency on ocrbench). Kimura has sent **some CAD files** (count/format not recorded here; files stay outside the repo).
+Status: **26 Nov update: core = match part to CAD (owner); no barcode. See `docs/PLAN.md`.** Earlier: **decided 26 Nov** — lead candidate (§5 multi-signal gate) confirmed by owner. Code ported into this repo (not a dependency on ocrbench). Kimura has sent **some CAD files** (count/format not recorded here; files stay outside the repo).
 
 ## 1. Approaches
 
