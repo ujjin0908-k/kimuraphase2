@@ -27,7 +27,7 @@ Scores: wrong part accepted (target 0) · right part % · sent to a person % · 
 
 ## 4. My angle
 
-Candidate: own A (already built) + the benchmark (3). Decide after brainstorm.
+Candidate after research (`docs/research.md`): **multi-signal check, no CAD needed** = sheet-based size/holes (A, built) + weight (D) + DINOv2 nearest-reference photo (F). Different from Fuke (video + hand rotation). Plus the benchmark (3). Decide after brainstorm.
 
 ## Open questions for Kimura
 
