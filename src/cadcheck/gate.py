@@ -73,11 +73,12 @@ def decide(expected: str, ev: Evidence, library: dict[str, CadRef], th: Threshol
     # could be a bad photo (glare, a part on the marker) or a bad weighing -> HOLD, a person looks.
     w_far = abs(dw) > th.weight_stop_factor * tol
     w_off = abs(dw) > tol
-    o_far = d_outer >= th.outline_stop_mm  # only a wrong OUTER shape counts; odd holes alone (glare?) hold
+    # outline clearly off. Holes count too here: STOP also needs the weight off, and glare cannot change weight.
+    o_far = d >= th.outline_stop_mm
     if w_far:
         reasons.append(f"weight {ev.weight_g:.1f} g vs CAD {ref.weight_g:.1f} g")
     if o_far and w_off:
-        reasons.append(f"outline off by {d_outer:.2f} mm and weight off by {dw:+.1f} g")
+        reasons.append(f"outline off by {d:.2f} mm and weight off by {dw:+.1f} g")
     if reasons:
         return Decision("STOP", reasons, dw, d, [])
     w_ok = abs(dw) <= tol
