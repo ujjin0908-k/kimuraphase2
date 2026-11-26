@@ -4,11 +4,13 @@ Private Phase 2 workspace for Capstone group 26C04 (KUAS), client Kimura Industr
 
 ## Goal
 
+**Every chat: read `docs/GOAL.md` first, then `docs/PLAN.md`, and steer all work toward that goal.**
+
 Phase 2: check that the physical part in front of the worker is the part on the instruction sheet (生産指示書). Phase 1 (OCR → 4 fields → EDI) lives in `26C04/ocrbench`; the part number from Phase 1 tells us which part to expect.
 
 ## Status
 
-Brainstorm first, build second. Notes in `docs/brainstorm.md`. Nothing is chosen yet.
+Lead approach chosen 26 Nov (multi-signal gate, `docs/brainstorm.md` §5). Plan and schedule: `docs/PLAN.md`.
 
 Existing related work:
 - Sheet-based part check (no CAD): `26C04/ocrbench` branch `claude/affectionate-meitner-swn48g`, commit `6d77463` (`ocrbench parts ...`). Tested on invented photos only.
