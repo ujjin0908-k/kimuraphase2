@@ -79,11 +79,32 @@ def examples(th: Thresholds, seed: int = 7):
     return out
 
 
-def write(results_path: str, html_path: str):
+def write(results_path: str, html_path: str, extra: list[str] | None = None):
     r = json.load(open(results_path))
     ex = examples(Thresholds(**r["thresholds"]))
+    conds = [r] + [json.load(open(p)) for p in (extra or [])]
     with open(html_path, "w") as f:
-        f.write(render(r, ex))
+        f.write(render(r, ex, conds))
+
+
+LABEL = {"clean": "Clean simulation", "realistic": "Realistic photos, lens not calibrated",
+         "realistic_calibrated": "Realistic photos, lens calibrated"}
+
+
+def _conditions(conds: list[dict]) -> str:
+    rows = []
+    for c in conds:
+        s = c["summary"]
+        g, il = s["genuine"], s["impostor_library"]
+        gen = [t["outline_mm"] for t in c["trials"] if t["kind"] == "genuine"]
+        rows.append(
+            f'<tr><td>{_e(LABEL.get(c.get("condition", "clean"), c.get("condition")))}</td>'
+            f'<td class="r stop">{il["OK"]} / {il["n"]}</td><td class="r">{g["OK"]}</td><td class="r">{g["HOLD"]}</td><td class="r">{g["STOP"]}</td>'
+            f'<td class="r">{np.median(gen):.2f} / {np.percentile(gen, 99):.2f}</td><td class="r">{c["thresholds"]["outline_ok_mm"]:.2f}</td>'
+            f'<td class="r">{c.get("failed_shots", 0)}</td></tr>')
+    return ('<div class="scroll"><table><thead><tr><th>Station</th><th class="r">Wrong accepted</th><th class="r">Right OK</th>'
+            '<th class="r">Right HOLD</th><th class="r">Right STOP</th><th class="r">Right-part fit mm (median / 99%)</th>'
+            '<th class="r">OK limit mm</th><th class="r">Photos unusable</th></tr></thead><tbody>' + "".join(rows) + "</tbody></table></div>")
 
 
 # ---------------------------------------------------------------- page
@@ -124,7 +145,7 @@ def _strip_chart(trials, th) -> str:
     return "".join(out)
 
 
-def render(r: dict, ex: list) -> str:
+def render(r: dict, ex: list, conds: list | None = None) -> str:
     s, th, cfg = r["summary"], r["thresholds"], r["config"]
     g, il, iu, tw = s["genuine"], s["impostor_library"], s["impostor_unknown"], s["impostor_unknown_twins"]
     n_imp = il["n"]
@@ -174,7 +195,7 @@ def render(r: dict, ex: list) -> str:
         w_abs=th["weight_abs_g"], w_rel=th["weight_rel"] * 100,
         cam_h=cfg["cam_h"], mmpp=cfg["mm_per_px"], place=cfg["place_sd_mm"], scale_err=cfg["scale_err_sd"] * 100,
         blur=cfg["blur_px"], noise=cfg["noise_grey"], dens=cfg["density_sd"] * 100, oil=cfg["oil_g_max"], scale_sd=cfg["scale_sd_g"],
-        lib_rows=lib_rows, hold_note=_e(hold_note), per=per, cards=cards, chart=_strip_chart(trials, th), reasons=reasons or "<li>none</li>")
+        lib_rows=lib_rows, hold_note=_e(hold_note), conditions=_conditions(conds or [r]), per=per, cards=cards, chart=_strip_chart(trials, th), reasons=reasons or "<li>none</li>")
 
 
 def _why(pn, trials):

@@ -68,3 +68,15 @@ def test_frame_at_picture_edge_is_ignored():
     m = part_mask(img)
     ys, xs = np.nonzero(m)
     assert xs.min() >= 245 and m.sum() < 12000
+
+
+def test_lens_calibration_recovers_distortion():
+    from cadcheck.calib import calibrate, undistort
+    from cadcheck.experiment import synthetic_board_views
+    from cadcheck.station import StationConfig, camera_matrix
+    cfg = StationConfig(k1=-0.15, size_px=(1600, 2400))
+    K, dist = camera_matrix(cfg)
+    cam = calibrate(synthetic_board_views(K, dist, cfg.size_px, 8, 3, square_mm=10.0), (9, 6), 10.0)
+    assert cam["rms_px"] < 0.5
+    assert abs(cam["dist"][0] - (-0.15)) < 0.03
+    assert abs(cam["K"][0][0] - K[0, 0]) / K[0, 0] < 0.02

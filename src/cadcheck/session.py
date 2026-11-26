@@ -52,10 +52,13 @@ def load_library(cad_dir: str, cam_h: float, cache: str):
     return lib
 
 
-def measure_photo(path: str, marker_mm: float):
+def measure_photo(path: str, marker_mm: float, camera: str | dict | None = None):
     gray = cv2.imread(path, cv2.IMREAD_GRAYSCALE)
     if gray is None:
         raise ValueError(f"cannot read {path}")
+    if camera:
+        from .calib import load, undistort
+        gray = undistort(gray, load(camera) if isinstance(camera, str) else camera)
     mk = find_marker(gray, marker_mm)
     ign = mk.ignore_mask(gray.shape)
     o, mask = outline_from_image(gray, mk.mm_per_px, ignore=ign)
@@ -65,7 +68,8 @@ def measure_photo(path: str, marker_mm: float):
     return o, mk
 
 
-def run(session: str, cad_dir: str, marker_mm: float, cam_h: float, calibrate_n: int = 0, pictures: bool = True):
+def run(session: str, cad_dir: str, marker_mm: float, cam_h: float, calibrate_n: int = 0, pictures: bool = True,
+        camera: str | None = None):
     out = os.path.join(session, "out")
     os.makedirs(out, exist_ok=True)
     lib = load_library(cad_dir, cam_h, os.path.join(out, "library.pkl"))
@@ -74,7 +78,7 @@ def run(session: str, cad_dir: str, marker_mm: float, cam_h: float, calibrate_n:
     shots = []
     for r in rows:
         try:
-            o, mk = measure_photo(os.path.join(session, r["photo"]), marker_mm)
+            o, mk = measure_photo(os.path.join(session, r["photo"]), marker_mm, camera)
         except ValueError as e:
             print(f"skip {r['photo']}: {e}")
             continue

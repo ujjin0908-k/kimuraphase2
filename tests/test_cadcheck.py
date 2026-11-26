@@ -89,3 +89,11 @@ def test_aruco_scale():
     img = np.full((400, 400), 255, np.uint8)
     img[100:300, 100:300] = marker
     assert mm_per_px_from_aruco(img, 40.0) == pytest.approx(0.2, rel=0.02)
+
+
+def test_odd_holes_alone_hold_not_stop():
+    # glare can fake a hole: outer outline fits, holes differ -> HOLD, never STOP a right part
+    lib, th = _lib(), Thresholds()
+    o = Outline.from_mask(np.ones((5, 5), bool), GRID_MM)
+    ev = Evidence(lib["B1"].weight_g, o, {"B1": Match(3.0, 0, False, 3.0, 0.2), "B2": Match(4.0, 0, False, 4.0, 4.0)})
+    assert decide("B1", ev, lib, th).verdict == "HOLD"

@@ -2,13 +2,14 @@
 
 Goal: real parts with their CAD, real backlight photos, scored by `cadcheck`. Result for Wednesday:
 "N real photos of K parts: X wrong parts accepted, Y right parts passed", plus one live check.
-Time: about 2 h (30 min setup, 60 min photos, 30 min run and record).
+Time: about 2 h 15 min (30 min setup, 10 min lens calibration, 60 min photos, 30 min run and record).
 
 **Data rules:** CAD files, photos and overlay pictures stay on the lab PC (a folder outside the repo, e.g. `D:\kimura\levelB\`). Nothing from Kimura goes to GitHub, the cloud or a chat. Write down only anonymous totals.
 
 ## Before you go (at home)
 
 - [ ] Print `docs/marker_40mm.pdf` at **100% / actual size**, not "fit to page". Measure the 100 mm ruler: it must read 100 mm (±0.5). Cut along the grey line. Print 2 copies.
+- [ ] Print `docs/checkerboard_15mm.pdf` at 100%. Check one square is 15 mm. Tape it **flat** onto stiff card (a bent board spoils the calibration).
 - [ ] Charge a tablet (10 inch or larger). Find a plain white full-screen image or page. Turn off auto-lock and auto-brightness, and set brightness to maximum.
 - [ ] Bring a tape measure, a little masking tape, and a scale with 0.1 g steps (a kitchen scale is fine for now).
 - [ ] On the lab PC: `git pull`, then `python -m venv .venv`, `.venv\Scripts\activate`, `pip install -e .`, `cadcheck demo` (should print 6 lines, under 1 s each).
@@ -27,7 +28,8 @@ Time: about 2 h (30 min setup, 60 min photos, 30 min run and record).
 
 ## Set up the station (20 min)
 
-- [ ] Tablet flat on the table, white screen on. Turn off the ceiling light straight above it (reflections).
+- [ ] Tablet flat on the table, white screen on. Turn off the ceiling light straight above it.
+- [ ] **Shade the station from room light** (a cardboard box with the top and front open, or a dark cloth over the stand). Shiny tops reflect room light; a white reflection can look like a hole. In the simulation this was the one thing that broke a measurement.
 - [ ] Camera on its stand, **looking straight down** at the middle of the screen.
 - [ ] **Frame it so only the white screen fills the picture.** The tablet frame and the table should not show; if they touch the edge, they are ignored, but a frame inside the picture is not.
 - [ ] Measure **camera height**: lens front to screen surface, in mm. Write it down (this is `--cam-h`).
@@ -35,18 +37,30 @@ Time: about 2 h (30 min setup, 60 min photos, 30 min run and record).
 - [ ] Put the marker at the **left edge** of the screen, flat, at least 3 cm from where parts go. Tape it down at the corners.
 - [ ] Put a small tape mark at the screen edge pointing to the centre (not in the middle: tape there would be in the picture).
 
+## Lens calibration (10 min, once per camera position)
+
+- [ ] Hold the checkerboard card under the camera and take **15 photos**: tilt it (up to about 30°), move it to the corners and the middle, keep the whole board in the picture and sharp.
+- [ ] Run:
+  ```
+  cadcheck calib D:\kimura\levelB\calib\*.jpg --out D:\kimura\levelB\camera.json
+  ```
+  It prints the reprojection error; under 0.5 px is good, over 1 px: retake (blur, bent card, board cut off).
+- [ ] From now on add `--camera D:\kimura\levelB\camera.json` to every `check` and `session` command.
+- [ ] If the camera, zoom or focus changes, calibrate again.
+
 ## First check (5 min)
 
 - [ ] Photo of one part in the middle, then:
   ```
-  cadcheck check --cad D:\kimura\levelB\cad\<part>.step --photo shot1.jpg --marker-mm 40 --weight <g> --cam-h <mm> --library D:\kimura\levelB\cad --picture check1.png
+  cadcheck check --cad D:\kimura\levelB\cad\<part>.step --photo shot1.jpg --marker-mm 40 --weight <g> --cam-h <mm> --library D:\kimura\levelB\cad --camera D:\kimura\levelB\camera.json --picture check1.png
   ```
 - [ ] Look at `check1.png`: dark = measured shadow, blue = CAD edge agrees, red = more than 1 mm off.
 - [ ] Warnings to act on:
   - `no ArUco marker found`: marker out of view, blurred or creased. Refocus or reprint.
   - `camera not square to the panel`: level the camera.
   - `part is close to the marker`: move the marker further out.
-  - Right part with outline above 1 mm: recheck `--cam-h`, keep the part near the centre, check focus.
+  - Right part with outline above 1 mm: recheck `--cam-h`, check `--camera` is given, keep the part near the centre, check focus.
+  - "holes differ" on a part with no holes: a reflection on the top face. Shade the station more.
 
 ## Photos (60 min)
 
@@ -66,7 +80,7 @@ Folder `D:\kimura\levelB\session1\photos\`. For each part, about 10 photos:
 
 - [ ] Score the session:
   ```
-  cadcheck session D:\kimura\levelB\session1 --cad-dir D:\kimura\levelB\cad --cam-h <mm> --calibrate <number of calibration rows>
+  cadcheck session D:\kimura\levelB\session1 --cad-dir D:\kimura\levelB\cad --cam-h <mm> --camera D:\kimura\levelB\camera.json --calibrate <number of calibration rows>
   ```
 - [ ] Copy the four printed lines (right part, wrong part, outline fit; no part numbers) into `docs/HANDOFF.md` and the vault note.
 - [ ] Look at 3–4 pictures in `session1\out\`. Any right part with red edges: note why (blur, glare, burr, chamfer, wrong `--cam-h`).
@@ -83,4 +97,4 @@ Folder `D:\kimura\levelB\session1\photos\`. For each part, about 10 photos:
 | Outline fit of right parts: median / max (mm) | |
 | What went wrong (glare, burrs, focus…) | |
 
-If right parts often show 0.5–1 mm off at the edges of the picture, the lens bends the image (wide-angle). Tell me: the next build is a checkerboard lens calibration.
+Also try one session **without** `--camera` and compare: in the simulation the lens calibration cut the right-part outline error by about half.

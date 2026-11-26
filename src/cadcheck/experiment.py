@@ -17,7 +17,8 @@ import numpy as np
 from .cad import CadRef, build
 from .catalog import PartSpec, library
 from .gate import Evidence, Thresholds, decide, score_library
-from .measure import outline_from_image
+from .calib import undistort
+from .measure import find_marker, outline_from_image
 from .station import StationConfig, shoot
 
 
@@ -39,14 +40,33 @@ def build_library(specs: list[PartSpec], cam_h: float) -> dict[str, CadRef]:
     return {s.part_no: build(s.part_no, s.mesh, s.material, cam_h) for s in specs}
 
 
-def collect(refs: dict[str, CadRef], n_per_part: int, cfg: StationConfig, seed: int):
+def measure_shot(s, cfg: StationConfig, cam: dict | None):
+    """Station photo -> outline, the same way a real photo is measured."""
+    img = s.image
+    if cam is not None:
+        img = undistort(img, cam)
+    if cfg.marker_mm:
+        mk = find_marker(img, cfg.marker_mm)
+        o, _ = outline_from_image(img, mk.mm_per_px, ignore=mk.ignore_mask(img.shape))
+        return o
+    o, _ = outline_from_image(img, s.mm_per_px_est)
+    return o
+
+
+def collect(refs: dict[str, CadRef], n_per_part: int, cfg: StationConfig, seed: int, cam: dict | None = None):
     rng = np.random.default_rng(seed)
     shots = []
     for pn, ref in refs.items():
         for _ in range(n_per_part):
             s = shoot(ref, cfg, rng)
             t = time.perf_counter()
-            o, _ = outline_from_image(s.image, s.mm_per_px_est)
+            try:
+                o = measure_shot(s, cfg, cam)
+            except ValueError as e:  # no marker / no part: in the lab this is a retake; count it
+                s.seconds = time.perf_counter() - t
+                s.failed = str(e)
+                shots.append((s, None))
+                continue
             ev = score_library(s.weight_g, o, list(refs.values()))
             s.seconds = time.perf_counter() - t  # photo -> scores against the whole library
             shots.append((s, ev))
@@ -60,6 +80,8 @@ def is_twin(specs: dict[str, PartSpec], a: str, b: str) -> bool:
 def run_trials(shots, refs, specs, th: Thresholds, split: str) -> list[Trial]:
     out = []
     for s, ev in shots:
+        if ev is None:
+            continue
         p = s.true_part
         for q in refs:
             kind = "genuine" if q == p else "impostor"
@@ -76,7 +98,7 @@ def calibrate(shots, refs, specs) -> Thresholds:
     """Outline limit from genuine fits (99th percentile x 1.25), then widen the rival margin / lower the
     limit until no impostor is accepted on the calibration shots. Calibrated on the normal setting
     (the wrong part's CAD is in the library); the 'unknown' setting is a stress test, reported as is."""
-    gen = [ev.fits[s.true_part].score for s, ev in shots]
+    gen = [ev.fits[s.true_part].score for s, ev in shots if ev is not None]
     th = Thresholds(outline_ok_mm=round(float(np.percentile(gen, 99)) * 1.25, 2))
     for _ in range(20):
         trials = run_trials(shots, refs, specs, th, "calibration")
@@ -107,18 +129,31 @@ def summarize(trials: list[Trial]) -> dict:
             "impostor_unknown_twins": count(tw), "genuine_per_part": per_part}
 
 
-def main(n_cal: int = 12, n_test: int = 20, cam_h: float = 500.0, out_json: str | None = None) -> dict:
+CONDITIONS = {
+    "clean": dict(),
+    "realistic": dict(realistic=True, k1=-0.15, marker_mm=40.0, size_px=(1600, 2400)),
+    "realistic_calibrated": dict(realistic=True, k1=-0.15, marker_mm=40.0, size_px=(1600, 2400)),
+}
+
+
+def main(n_cal: int = 12, n_test: int = 20, cam_h: float = 500.0, out_json: str | None = None,
+         condition: str = "clean", refs=None) -> dict:
     t0 = time.time()
     specs_l = library()
     specs = {s.part_no: s for s in specs_l}
-    refs = build_library(specs_l, cam_h)
-    cfg = StationConfig(cam_h=cam_h)
-    cal = collect(refs, n_cal, cfg, seed=11)
+    refs = refs or build_library(specs_l, cam_h)
+    cfg = StationConfig(cam_h=cam_h, **CONDITIONS[condition])
+    cam = None
+    if condition == "realistic_calibrated":
+        cam = calibrated_camera(cfg)
+    cal = collect(refs, n_cal, cfg, seed=11, cam=cam)
     th = calibrate(cal, refs, specs)
-    test_shots = collect(refs, n_test, cfg, seed=2026)  # fresh shots, run once with frozen thresholds
+    test_shots = collect(refs, n_test, cfg, seed=2026, cam=cam)  # fresh shots, run once with frozen thresholds
     test = run_trials(test_shots, refs, specs, th, "test")
     secs = [s.seconds for s, _ in test_shots]
+    failed = [getattr(s, "failed", None) for s, ev in test_shots if ev is None]
     result = {
+        "condition": condition, "failed_shots": len(failed), "camera": cam,
         "config": asdict(cfg), "thresholds": asdict(th), "n_cal_shots": len(cal), "n_test_shots": len(test_shots),
         "summary": summarize(test),
         "seconds_per_part": {"mean": round(float(np.mean(secs)), 2), "max": round(float(np.max(secs)), 2)},
@@ -133,3 +168,43 @@ def main(n_cal: int = 12, n_test: int = 20, cam_h: float = 500.0, out_json: str 
         with open(out_json, "w") as f:
             json.dump(result, f, indent=1)
     return result
+
+
+def calibrated_camera(cfg: StationConfig, n_views: int = 12, seed: int = 5) -> dict:
+    """Calibrate the simulated lens exactly as in the lab: photos of a checkerboard, then calib.calibrate."""
+    from .calib import calibrate as calib_fit
+    from .calib import distort
+    from .station import camera_matrix
+    K, dist = camera_matrix(cfg)
+    imgs = synthetic_board_views(K, dist, cfg.size_px, n_views, seed, square_mm=10.0)
+    cam = calib_fit(imgs, (9, 6), 10.0)
+    return cam
+
+
+def synthetic_board_views(K, dist, size_px, n, seed, inner=(9, 6), square_mm=20.0):
+    """Checkerboard photos at varied tilt/position, rendered through the lens model (for tests and the
+    simulated calibration)."""
+    import cv2
+    from .calib import distort
+    rng = np.random.default_rng(seed)
+    h, w = size_px
+    cols, rows = inner[0] + 1, inner[1] + 1
+    sq = 40  # px per square on the flat board raster
+    board = np.full(((rows + 2) * sq, (cols + 2) * sq), 255, np.uint8)
+    for r in range(rows):
+        for c in range(cols):
+            if (r + c) % 2 == 0:
+                board[(r + 1) * sq:(r + 2) * sq, (c + 1) * sq:(c + 2) * sq] = 0
+    # board raster pixel -> board mm: (px - sq) / sq * square_mm, origin at the first inner corner - 1 square
+    S = np.array([[sq / square_mm, 0, 2 * sq - sq], [0, sq / square_mm, 2 * sq - sq], [0, 0, 1]], np.float64)
+    imgs = []
+    while len(imgs) < n:
+        rvec = rng.normal(0, 0.35, 3) * np.array([1, 1, 0.5])
+        R, _ = cv2.Rodrigues(rvec)
+        z = rng.uniform(380, 520)
+        t = np.array([rng.uniform(-75, -25), rng.uniform(-50, -20), z])
+        H = K @ np.column_stack([R[:, 0], R[:, 1], t])  # board mm (x,y,1) -> ideal image
+        Hb = H @ np.linalg.inv(S)                          # board raster -> ideal image
+        ideal = cv2.warpPerspective(board, Hb, (w, h), borderValue=255)
+        imgs.append(distort(ideal, K, dist))
+    return imgs

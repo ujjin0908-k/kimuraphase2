@@ -20,6 +20,12 @@ def part_mask(gray: np.ndarray, ignore: np.ndarray | None = None) -> np.ndarray:
     g = cv2.GaussianBlur(gray, (0, 0), 1.0)
     _, th = cv2.threshold(g, 0, 255, cv2.THRESH_BINARY_INV + cv2.THRESH_OTSU)
     m = th > 0
+    # Glare: room light reflected off a shiny top face is brighter than Otsu's cut but still far darker
+    # than the backlight. Count clearly-darker-than-panel areas as part, away from the edges only,
+    # so the edge position still comes from Otsu (accurate) and glare cannot punch false holes.
+    panel = float(np.median(g[~m])) if (~m).any() else 255.0
+    darker = g < 0.8 * panel
+    m = m | ndimage.binary_erosion(darker, iterations=3)
     m = ndimage.binary_opening(m, iterations=1)
     lab, n = ndimage.label(m)
     if n == 0:

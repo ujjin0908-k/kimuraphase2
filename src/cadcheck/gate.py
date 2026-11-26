@@ -65,12 +65,14 @@ def decide(expected: str, ev: Evidence, library: dict[str, CadRef], th: Threshol
     ref = library[expected]
     tol = th.weight_tol(ref.weight_g)
     dw = ev.weight_g - ref.weight_g
-    d = ev.fits[expected].score if expected in ev.fits else FAR_MM
+    fit = ev.fits.get(expected)
+    d = fit.score if fit else FAR_MM
+    d_outer = fit.outer if fit else FAR_MM
     reasons = []
     if abs(dw) > th.weight_stop_factor * tol:
         reasons.append(f"weight {ev.weight_g:.1f} g vs CAD {ref.weight_g:.1f} g")
-    if d >= th.outline_stop_mm:
-        reasons.append(f"outline off by {d:.2f} mm")
+    if d_outer >= th.outline_stop_mm:  # only a wrong OUTER shape stops; odd holes alone (glare?) hold
+        reasons.append(f"outline off by {d_outer:.2f} mm")
     if reasons:
         return Decision("STOP", reasons, dw, d, [])
     w_ok = abs(dw) <= tol
@@ -84,7 +86,8 @@ def decide(expected: str, ev: Evidence, library: dict[str, CadRef], th: Threshol
     if not w_ok:
         reasons.append(f"weight off by {dw:+.1f} g (tolerance ±{tol:.1f} g)")
     if not o_ok:
-        reasons.append(f"outline off by {d:.2f} mm (limit {th.outline_ok_mm:.2f} mm)")
+        where = "holes differ" if d_outer <= th.outline_ok_mm else "outline off"
+        reasons.append(f"{where} by {d:.2f} mm (limit {th.outline_ok_mm:.2f} mm)")
     if rivals:
         reasons.append("also fits " + ", ".join(rivals))
     if w_ok and o_ok and not rivals:

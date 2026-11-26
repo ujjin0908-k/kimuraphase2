@@ -90,7 +90,14 @@ pre { background: var(--paper); border: 1px solid var(--rule); padding: 12px; ov
 </section>
 
 <section>
-  <h2>All trials</h2>
+  <h2>Stress test: realistic photos</h2>
+  <p>Real photos are messier than the clean simulation. The realistic station adds chamfered and rounded edges (0.5 mm), burrs, glare from room light on shiny tops, dust and oil on the panel, part-to-part size variation, JPEG compression, a paper marker in the picture that sets the mm scale, and a webcam-type lens that bends the image (k1 = −0.15). Each station sets its own limits on its calibration photos, then runs the test once.</p>
+  $conditions
+  <p class="note">Lens calibration uses 12 photos of a printed checkerboard, as in the lab checklist. "Photos unusable" = no marker or no part found; in the lab that is a retake.</p>
+</section>
+
+<section>
+  <h2>All trials (clean simulation)</h2>
   <div class="scroll"><table>
     <thead><tr><th>Trial</th><th class="r">n</th><th class="r">OK</th><th class="r">HOLD</th><th class="r">STOP</th><th>Want</th></tr></thead>
     <tbody>

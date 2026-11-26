@@ -24,6 +24,7 @@ class Outline:
     centre_px: np.ndarray  # grid position (x,y) of the centroid
     area_mm2: float
     mask: np.ndarray | None = None  # padded silhouette on the same grid (for pictures)
+    outer: np.ndarray | None = None  # per boundary point: True = outer outline, False = edge of a hole
     table_xy: np.ndarray | None = None  # measured: area centroid on the panel, mm from the camera axis
 
     @classmethod
@@ -38,15 +39,24 @@ class Outline:
         ey, ex = np.nonzero(edge)
         pts = (np.stack([ex, ey], 1) - centre) * mm_per_px
         dist = ndimage.distance_transform_edt(~edge) * mm_per_px
-        return cls(mm_per_px, pts, dist.astype(np.float32), centre, float(m.sum()) * mm_per_px ** 2, m)
+        filled = ndimage.binary_fill_holes(m)
+        outer_edge = filled & ~ndimage.binary_erosion(filled)
+        o = cls(mm_per_px, pts, dist.astype(np.float32), centre, float(m.sum()) * mm_per_px ** 2, m)
+        o.outer = outer_edge[ey, ex]
+        return o
 
 
 @dataclass
 class Match:
-    score: float     # mm, robust Hausdorff
+    score: float     # mm, robust Hausdorff over all edges (outer outline and holes)
     angle: float     # degrees
     mirror: bool
     max_mm: float    # plain max deviation, for display
+    outer: float = -1.0  # same, outer outline only (glare can fake a hole, not a wrong outer shape)
+
+    def __post_init__(self):
+        if self.outer < 0:
+            self.outer = self.score
 
 
 def _lookup(o: Outline, pts: np.ndarray) -> np.ndarray:
@@ -66,16 +76,28 @@ def _rot(pts: np.ndarray, deg: float, mirror: bool) -> np.ndarray:
 
 
 def _sub(pts: np.ndarray, n: int, seed: int = 0) -> np.ndarray:
-    if len(pts) <= n:
-        return pts
-    return pts[np.random.default_rng(seed).choice(len(pts), n, replace=False)]
+    return pts[_idx(len(pts), n, seed)]
+
+
+def _idx(n_pts: int, n: int, seed: int = 0) -> np.ndarray:
+    if n_pts <= n:
+        return np.arange(n_pts)
+    return np.random.default_rng(seed).choice(n_pts, n, replace=False)
+
+
+def _scores(meas: Outline, ref: Outline, d1, i1, d2, i2) -> tuple[float, float]:
+    s_all = max(float(np.percentile(d1, PCT)), float(np.percentile(d2, PCT)))
+    o1 = d1[meas.outer[i1]] if meas.outer is not None else d1
+    o2 = d2[ref.outer[i2]] if ref.outer is not None else d2
+    s_out = max(float(np.percentile(o1, PCT)) if len(o1) else 0.0, float(np.percentile(o2, PCT)) if len(o2) else 0.0)
+    return s_all, s_out
 
 
 def outline_distance(meas: Outline, ref: Outline, coarse_only: bool = False, allow_mirror: bool = True) -> Match:
     # quick reject: areas very different -> far apart, no search needed
     ra = meas.area_mm2 / ref.area_mm2
     if ra > 1.6 or ra < 1 / 1.6:
-        return Match(FAR_MM, 0.0, False, FAR_MM)
+        return Match(FAR_MM, 0.0, False, FAR_MM, FAR_MM)
     sp = _sub(meas.pts, 400)
     cands = []
     for mirror in ((False, True) if allow_mirror else (False,)):
@@ -83,8 +105,8 @@ def outline_distance(meas: Outline, ref: Outline, coarse_only: bool = False, all
             cands.append((float(np.mean(_lookup(ref, _rot(sp, a, mirror)))), a, mirror))
     cands.sort()
     best = None
-    fp = _sub(meas.pts, 3000, 1)
-    rp = _sub(ref.pts, 3000, 2)
+    i1, i2 = _idx(len(meas.pts), 3000, 1), _idx(len(ref.pts), 3000, 2)
+    fp, rp = meas.pts[i1], ref.pts[i2]
     for _, a0, mirror in cands[: (1 if coarse_only else 3)]:
         for a in np.arange(a0 - 4, a0 + 4.01, 0.5):
             d1 = _lookup(ref, _rot(fp, a, mirror))
@@ -93,21 +115,21 @@ def outline_distance(meas: Outline, ref: Outline, coarse_only: bool = False, all
             if mirror:
                 back = back * np.array([-1.0, 1.0])
             d2 = _lookup(meas, back)
-            s = max(float(np.percentile(d1, PCT)), float(np.percentile(d2, PCT)))
+            s, so = _scores(meas, ref, d1, i1, d2, i2)
             if best is None or s < best.score:
-                best = Match(s, float(a % 360), mirror, float(max(d1.max(), d2.max())))
+                best = Match(s, float(a % 360), mirror, float(max(d1.max(), d2.max())), so)
     return best
 
 
 def aligned_distance(meas: Outline, ref: Outline, span_deg: float = 1.0) -> Match:
     """Both outlines already in the same orientation (ref re-rendered where the part lies): small angle refine only."""
-    fp = _sub(meas.pts, 3000, 1)
-    rp = _sub(ref.pts, 3000, 2)
+    i1, i2 = _idx(len(meas.pts), 3000, 1), _idx(len(ref.pts), 3000, 2)
+    fp, rp = meas.pts[i1], ref.pts[i2]
     best = None
     for a in np.arange(-span_deg, span_deg + 1e-9, 0.25):
         d1 = _lookup(ref, _rot(fp, a, False))
         d2 = _lookup(meas, _rot(rp, -a, False))
-        s = max(float(np.percentile(d1, PCT)), float(np.percentile(d2, PCT)))
+        s, so = _scores(meas, ref, d1, i1, d2, i2)
         if best is None or s < best.score:
-            best = Match(s, float(a), False, float(max(d1.max(), d2.max())))
+            best = Match(s, float(a), False, float(max(d1.max(), d2.max())), so)
     return best
