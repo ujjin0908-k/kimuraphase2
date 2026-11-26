@@ -1,5 +1,7 @@
 # Handoff — 26 Nov 2026
 
+**Read `docs/GOAL.md` and `docs/PLAN.md` first.**
+
 Start here in the next chat. Private repo: `ujjin0908-k/kimuraphase2` (team has no access).
 
 ## State
@@ -17,12 +19,13 @@ Start here in the next chat. Private repo: `ujjin0908-k/kimuraphase2` (team has 
 
 - **Decision:** owner confirmed the multi-signal gate; port code here. Kimura already sent some CAD → used for expected weight (volume × density), exact size, later render references (§5b).
 
+## Session 3 (26 Nov)
+- Owner: no lab PC 26–27 Nov; no build yet — first a clear goal, research, plan, schedule.
+- Wrote `docs/GOAL.md` (Kimura's ask, done-means, targets) and `docs/PLAN.md` (gate design, hardware ≈ ¥50k, test set, schedule to 13 Jan). CLAUDE.md points every chat to both.
+- Research round 4 (sensors + conventional/novel methods) in `docs/research.md`. Added: backlight silhouette (shine-proof), scan gate, conformal/calibrated hold, tap test as experiment.
+
 ## Next
-1. Check Usage Zero is active (subagents `usage-zero:haiku-scout` / `sonnet-writer`, `/ponytail-review`).
-2. ~~Confirm lead candidate~~ done. On lab PC: count CAD files/format (anonymous totals only).
-3. Read CALIPER + the engine-tube study in full; look for public near-twin metal part data (MVIP) to test before Kimura data.
-4. Plan a small prototype: weight + DINOv2 nearest-reference on public/synthetic data; port `ocrbench parts` here (or depend on it).
-5. Draft questions for Kimura (repeat vs new parts, weight range, CAD format).
+Follow `docs/PLAN.md` schedule row "26–29 Nov": code skeleton + MVIP prototype, Kimura questions, ask Prof. for scale + backlight.
 
 ## Rules
 See `CLAUDE.md`. No Kimura data in the repo; estimates labelled; wrong parts accepted = 0; update the vault "Artifacts & Handover" note at session end.
