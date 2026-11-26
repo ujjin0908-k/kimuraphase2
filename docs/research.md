@@ -22,6 +22,20 @@ Web search, 26 Nov 2026. Numbers are what each source reports about itself; vend
 | SIP-17 sim-to-real | Train on synthetic CAD renders, test on real | Metal parts with similar colour are hard for synthetic-only training |
 | AnomalyDINO (WACV 2025) | DINOv2 patch memory from 1 good image → anomaly score | Few-shot defect detection; could flag "this is not the reference part" |
 
+## Round 2 (26 Nov)
+
+| Source | Finding | Meaning for us |
+|---|---|---|
+| CALIPER (arXiv 2609.17820) | YOLOv8n-seg finds part → frozen DINOv2 + small head matches against reference photos → **size from depth only decides when the two best look-alikes are close**. CAD-free; references from a few RGB-D captures. 18 3D-printed parts | Same structure as our idea: appearance first, size (mm) as tie-breaker. We use marker + sheet size instead of depth |
+| MVIP dataset (arXiv 2502.15448) | Multi-view, multi-modal industrial part recognition dataset | Possible public test data before Kimura data arrives |
+| Engine-tube study (PMC10422286) | Compares visual ID methods for highly similar aircraft tubes | Similar "near-twin" problem; read for which method won |
+| Real mix-up case (OKWave, JP) | Wrong part looked almost identical; mix-up happened **at packing**, bag by bag | Confirms the check belongs at packing, and near-twins are the real risk |
+| Ricoh SC-10A work camera | Pattern matching flags similar/missing parts during assembly | Commercial proof that a camera at the workstation is accepted |
+| Takasaki column (JP) | Photo-based "digital judgement standard": show the worker where the difference is | Our on-hold screen should show the reference photo next to the live one |
+| Job shops / FAI (AS9102) | First Article Inspection on a part's first run; photos kept for repeat orders | Enrol references at the first run: the FAI moment = when a worker confirms a new part |
+
+Not found: a public SME case combining weight + image for machined parts. Weight checks are standard in logistics, not yet documented for this.
+
 ## Takeaways
 
 1. Nobody serious relies on one camera image alone. Real systems combine **2+ independent signals** (image + weight, barcode + image, appearance + size).
@@ -31,6 +45,8 @@ Web search, 26 Nov 2026. Numbers are what each source reports about itself; vend
 5. The **gate** matters: block the shipment until checks pass; unsure → person.
 
 ## Sources
+
+- Round 2: https://arxiv.org/pdf/2609.17820 · https://arxiv.org/pdf/2502.15448 · https://www.ncbi.nlm.nih.gov/pmc/articles/PMC10422286/ · https://okbizcs.okwave.jp/mori.nc-net/qa/q9475026.html · https://www.ricoh.co.jp/service/digital-manufacturing/media/article/detail06 · https://mbp-japan.com/gunma/monozukuri-takasaki/column/5206914/ · https://mpofcinci.com/blog/part-identification-best-practices-for-oems/ · https://mmsonline.com/articles/precision-metal-fabricator-depends-on-multimedia-software-to-maintain
 
 - NEC image+weight: https://monoist.itmedia.co.jp/mn/articles/1411/19/news112.html · https://jpn.nec.com/logistics_service/logistics/pdf/ca_gazou_kenpin_leaf.pdf
 - Fulfillment scan+weigh: https://racklify.com/encyclopedia/how-to-implement-weight-verification-in-a-fulfillment-center/ · https://cleverence.com/articles/3pl-business/order-verification-processes-to-ensure-accuracy-before-shipping-4837
