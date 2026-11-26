@@ -102,7 +102,19 @@ def _conditions(conds: list[dict]) -> str:
             f'<td class="r stop">{il["OK"]} / {il["n"]}</td><td class="r">{g["OK"]}</td><td class="r">{g["HOLD"]}</td><td class="r">{g["STOP"]}</td>'
             f'<td class="r">{np.median(gen):.2f} / {np.percentile(gen, 99):.2f}</td><td class="r">{c["thresholds"]["outline_ok_mm"]:.2f}</td>'
             f'<td class="r">{c.get("failed_shots", 0)}</td></tr>')
-    return ('<div class="scroll"><table><thead><tr><th>Station</th><th class="r">Wrong accepted</th><th class="r">Right OK</th>'
+    note = ""
+    by = {c.get("condition"): c for c in conds}
+    if "realistic" in by and "realistic_calibrated" in by:
+        def okfits(c):
+            return np.array([t["outline_mm"] for t in c["trials"] if t["kind"] == "genuine" and t["verdict"] == "OK"])
+        u, k = okfits(by["realistic"]), okfits(by["realistic_calibrated"])
+        hd = sum(1 for t in by["realistic"]["trials"] if t["kind"] == "genuine" and any(x.startswith("holes differ") for x in t["reasons"]))
+        note = (f'<p><b>What the realistic photos change:</b> still no wrong part accepted and no right part stopped. More right parts go to a person; '
+                f'the biggest new cause is glare on shiny tops that looks like a hole ({hd} right-part photos), which is why the lab checklist shades the station. '
+                f'<b>Lens calibration</b> halves the outline error of passing parts (median {np.median(u):.2f} → {np.median(k):.2f} mm, 90th percentile '
+                f'{np.percentile(u, 90):.2f} → {np.percentile(k, 90):.2f} mm). At today’s limit the decisions are the same; the gain is margin for near-twins '
+                f'that differ by less than 1 mm.</p>')
+    return note + ('<div class="scroll"><table><thead><tr><th>Station</th><th class="r">Wrong accepted</th><th class="r">Right OK</th>'
             '<th class="r">Right HOLD</th><th class="r">Right STOP</th><th class="r">Right-part fit mm (median / 99%)</th>'
             '<th class="r">OK limit mm</th><th class="r">Photos unusable</th></tr></thead><tbody>' + "".join(rows) + "</tbody></table></div>")
 

@@ -42,6 +42,13 @@ Start here in the next chat. Private repo: `ujjin0908-k/kimuraphase2` (team has 
 - Checklist: `docs/levelB-checklist.md`.
 - shortcut: no lens-distortion correction; build checkerboard calibration if right parts show 0.5–1 mm off near picture edges.
 
+## Session 4d (26 Nov)
+- Realistic station (`--condition realistic|realistic_calibrated`): glare, burrs, 0.5 mm chamfers, dust, oil, ±0.05% size, JPEG 85, paper marker, webcam lens k1 −0.15.
+- Lens calibration: `cadcheck calib-sheet` (`docs/checkerboard_15mm.pdf`), `cadcheck calib`, `--camera` on check/session. Recovers k1 within 5% from 12 board photos.
+- Fixes found by the realistic run: rotation search also from outer outline (glare holes misled it); STOP needs two checks (weight grossly off, or outline off AND weight off); outline limit from typical fits, capped 1 mm.
+- Results (each station 280 right / 3,640 wrong trials): wrong accepted 0 / 0 / 0; right stopped 0 / 0 / 0; right OK 67.5% / 59.6% / 59.6%; no-twin parts 96.4% / 86.4% / 86.4%. Calibration: passing-part fit median 0.60 → 0.28 mm (decisions same at 1 mm limit). Glare = main new HOLD cause (28).
+- Results page v2, deck v7, proposal updated.
+
 ## Next
 1. Level B on lab PC (Mon–Tue): follow `docs/levelB-checklist.md`.
 2. Prepare the Wednesday pitch (2–3 Japanese lines; show results page + live `cadcheck` run).

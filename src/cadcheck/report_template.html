@@ -150,7 +150,8 @@ pre { background: var(--paper); border: 1px solid var(--rule); padding: 12px; ov
     <li><b>Shows:</b> the full chain works: CAD → expected weight, resting poses and outline in mm → measured silhouette → OK / HOLD / STOP, with near-twins checked against the whole library.</li>
     <li><b>Shows:</b> a 3 mm step, a moved hole, extra bolt holes and a 1 mm diameter change are separated by the outline; material and hidden holes by weight.</li>
     <li><b>Shows:</b> when two CADs cannot be told apart (mirror-image parts, a blind hole lighter than the weight tolerance), the gate holds instead of guessing.</li>
-    <li><b>Does not show:</b> real-photo performance. Real backlight photos have glare at edges, burrs, chamfers and oil; the simulation is cleaner. Next step is Level B: real parts with their CAD on the lab PC.</li>
+    <li><b>Shows:</b> with realistic photos (glare, burrs, chamfers, dust, oil, JPEG, paper marker, a bending lens) still no wrong part accepted and no right part stopped; more parts go to a person.</li>
+    <li><b>Does not show:</b> performance on real Kimura parts. The realistic station models what we know about; real photos can still surprise. Next step is Level B: real parts with their CAD on the lab PC.</li>
     <li><b>Does not show:</b> features hidden from the top (threads, blind holes on the underside) beyond what weight catches. The photo-vs-render check is the next module.</li>
   </ul>
 </section>

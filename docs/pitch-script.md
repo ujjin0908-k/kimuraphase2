@@ -24,8 +24,8 @@ Share all three from each page's Share menu before the meeting.
 | 5 | One station | Scale + LED panel + camera; weight and outline vs CAD, and vs every other CAD. | 0:50 |
 | 6 | What CAD gives | Weight, ways to lie down, outline in mm; no training. | 0:40 |
 | 7 | Four answers + **LIVE** | Run `cadcheck demo` (below). Walk through OK / STOP / STOP / HOLD. | 1:30 |
-| 8 | Results | 0 of 3,640 wrong accepted; 0 right stopped; 99.3%; 0.58 s. Say “simulation”. | 0:40 |
-| 9 | Honest limits | Blind hole, mirror, flange on edge → HOLD. Real photos next. | 0:40 |
+| 8 | Results | Clean and realistic photos: 0 of 3,640 wrong accepted in each; 0 right stopped; 96% / 86% pass (no look-alike twin); 1.1 s. Say “simulation”. | 0:50 |
+| 9 | Honest limits | Blind hole, mirror, flange on edge, glare → HOLD. STOP needs two checks. Lens: checkerboard calibration. | 0:40 |
 | 10 | Two plans | Respectful: both have strengths; score both on same parts; best = both. | 0:40 |
 | 11 | Cost | ≈ ¥50,000, local PC, no cloud. | 0:20 |
 | 12 | Plan | Lab next week → photo check → final test → live demo 6 Jan. | 0:30 |
@@ -57,9 +57,10 @@ Backup if the laptop fails: slide 7 pictures + the results page.
 
 | Question | Answer |
 |---|---|
-| Real photos? | Not yet; next week in the lab with real parts and their CAD. The simulation includes perspective, blur, noise, placement and scale errors. |
+| Real photos? | Not yet; next week in the lab. The realistic simulation adds glare, burrs, chamfers, dust, oil, JPEG, a paper marker and a webcam lens: still 0 wrong accepted, 86% of right parts pass. |
+| What breaks it? | Glare on shiny tops can look like a hole → HOLD, never STOP. Fix: shade the station. |
 | Parts without CAD? | They always go to HOLD; we will count how many. |
 | Why not only a camera / AI? | Too few photos per part to train; shiny metal; the CAD exists from day one. |
 | What about Fuke’s approach? | Strong where ours is weak (other sides). Score both on the same parts; combine. |
-| Cost / speed? | ≈ ¥50,000; under 1 s per part on one PC. |
+| Cost / speed? | ≈ ¥50,000; about 1 s per part on one PC. |
 | Can it guarantee zero? | No one can prove zero; we report 0 of N with an upper bound (3/N), and unsure goes to a person. |
