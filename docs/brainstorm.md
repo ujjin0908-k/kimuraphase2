@@ -1,6 +1,6 @@
 # Phase 2 brainstorm
 
-Status: open. Fill in together, then pick one approach to own.
+Status: **decided 26 Nov** — lead candidate (§5 multi-signal gate) confirmed by owner. Code ported into this repo (not a dependency on ocrbench). Kimura has sent **some CAD files** (count/format not recorded here; files stay outside the repo).
 
 ## 1. Approaches
 
@@ -57,6 +57,17 @@ Risks to check:
 - Which parts get mixed up in practice?
 - What must be checked: shape only, or holes/threads/finish?
 
+## 5b. Role of CAD (we have some)
+
+CAD is an extra reference source, not a separate approach. It fixes the gate's weak spot: brand-new parts with no confirmed photo/weight yet.
+- Weight: expected weight = CAD volume × material density (material from the sheet). Lets the scale check work on the first run.
+- Size/holes: exact dimensions from CAD instead of coarse sheet stock size.
+- Photo (later): render CAD views as reference images for DINOv2 until real photos exist. Risk: render-to-real gap on shiny metal (SIP-17), so renders alone never give OK, only "unsure"/hold.
+- Coverage: only parts with CAD get these; others fall back to sheet + registry.
+
+Open: CAD format (STEP/IGES/DXF?), how many part numbers covered, does it include material.
+To test locally only (lab PC); report anonymous totals.
+
 ## 6. Prototype plan (draft, public data only)
 
 Framing: **verification, not classification**. The sheet already says which part to expect, so each test is "claimed part X + photo + weight → OK / hold / stop".
@@ -89,6 +100,6 @@ Blocked now: arxiv.org, ncbi, fordatis (download) not in the session's allowed d
 3. Which parts have been mixed up before, or are most alike? Can we photograph 3–5 such pairs?
 4. What counts as "wrong part": different part number only, or also wrong material/finish/missing hole/thread?
 5. Where would the check happen: at the machine, inspection, or packing? Is there room for a scale + camera?
-6. CAD format, if any: STEP / IGES / DXF / paper drawing only?
+6. CAD: received some. Which share of part numbers has CAD? Will new parts come with CAD? Does it include material?
 7. May a local PC store photos and weights of confirmed parts (registry), and for how long?
 8. Who confirms a new part the first time (First Article): worker, inspector, leader?

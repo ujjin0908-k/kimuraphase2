@@ -15,9 +15,11 @@ Start here in the next chat. Private repo: `ujjin0908-k/kimuraphase2` (team has 
 - Found **MVIP**: public part dataset with photo + weight + size → test set for the lead candidate.
 - Added `docs/brainstorm.md` §6 prototype plan (verification framing, near-twin impostors, CALIPER-style gate) and §7 Kimura questions draft.
 
+- **Decision:** owner confirmed the multi-signal gate; port code here. Kimura already sent some CAD → used for expected weight (volume × density), exact size, later render references (§5b).
+
 ## Next
 1. Check Usage Zero is active (subagents `usage-zero:haiku-scout` / `sonnet-writer`, `/ponytail-review`).
-2. Brainstorm with owner: confirm the lead candidate or pick another (§1 table A–F).
+2. ~~Confirm lead candidate~~ done. On lab PC: count CAD files/format (anonymous totals only).
 3. Read CALIPER + the engine-tube study in full; look for public near-twin metal part data (MVIP) to test before Kimura data.
 4. Plan a small prototype: weight + DINOv2 nearest-reference on public/synthetic data; port `ocrbench parts` here (or depend on it).
 5. Draft questions for Kimura (repeat vs new parts, weight range, CAD format).
