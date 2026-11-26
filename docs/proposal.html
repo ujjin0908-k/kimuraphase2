@@ -1,0 +1,455 @@
+<title>CAD Part Check Proposal</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500&display=swap">
+<style>
+/* Layout: one reading column, like an engineering proposal: goal → idea → how → evidence → schedule → review. Accent = machinist's layout-fluid blue. */
+:root {
+  --bg: #f4f6f8; --paper: #ffffff; --ink: #18202a; --muted: #5a6675; --rule: #d6dde5;
+  --accent: #1f4fd1; --accent-soft: #e6ecfb;
+  --ok: #13865f; --hold: #b4761a; --stop: #c23b2a;
+  --steel: #8b97a6; --shadow: #2a3442;
+  --display: "Space Grotesk", "Arial Narrow", system-ui, sans-serif;
+  --body: "Inter", system-ui, sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #0f1419; --paper: #171e26; --ink: #e3e9ef; --muted: #98a5b3; --rule: #2a3541;
+  --accent: #7c9cff; --accent-soft: #1b2645; --ok: #3cc78f; --hold: #e3a54a; --stop: #ef7563;
+  --steel: #6b7787; --shadow: #c9d3de; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #0f1419; --paper: #171e26; --ink: #e3e9ef; --muted: #98a5b3; --rule: #2a3541;
+  --accent: #7c9cff; --accent-soft: #1b2645; --ok: #3cc78f; --hold: #e3a54a; --stop: #ef7563;
+  --steel: #6b7787; --shadow: #c9d3de; color-scheme: dark }
+
+body { background: var(--bg); color: var(--ink); font: 15px/1.6 var(--body);
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 32px 64px; }
+main { max-width: 880px; margin: 0 auto; display: grid; gap: 48px; }
+section, header { display: grid; gap: 16px; min-width: 0; }
+h1, h2, h3 { font-family: var(--display); margin: 0; line-height: 1.1; text-wrap: balance; }
+h1 { font-size: clamp(32px, 5.5vw, 48px); font-weight: 700; }
+h2 { font-size: 26px; font-weight: 700; }
+h3 { font-size: 17px; font-weight: 500; }
+p { margin: 0; max-width: 68ch; }
+.label { font: 600 11.5px/1 var(--body); text-transform: uppercase; letter-spacing: .12em; color: var(--muted); }
+.note { color: var(--muted); font-size: 13.5px; }
+.mono, .num { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+.lede { font-size: 17px; max-width: 62ch; }
+.ok-t { color: var(--ok); } .hold-t { color: var(--hold); } .stop-t { color: var(--stop); }
+
+.goal { background: var(--paper); border: 1px solid var(--rule); border-left: 6px solid var(--accent); padding: 18px 20px; display: grid; gap: 10px; }
+.goal blockquote { margin: 0; font-size: 15px; color: var(--muted); }
+.goal strong { font-size: 18px; }
+
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; }
+.tile { background: var(--paper); border: 1px solid var(--rule); padding: 12px 14px; display: grid; gap: 4px; }
+.tile b { font: 700 26px/1 var(--display); }
+.tile span { color: var(--muted); font-size: 12.5px; }
+
+.fig { background: var(--paper); border: 1px solid var(--rule); padding: 14px; display: grid; gap: 8px; min-width: 0; }
+.fig .scroll { overflow-x: auto; }
+.fig svg { display: block; width: 100%; height: auto; }
+.fig.wide svg { min-width: 720px; }
+.fig figcaption { color: var(--muted); font-size: 13px; }
+svg text { font-family: var(--body); fill: var(--ink); }
+svg .m { fill: var(--muted); font-size: 11px; }
+svg .t { font-size: 12.5px; }
+svg .h { font-family: var(--display); font-size: 14px; font-weight: 700; }
+svg .mono { font-family: var(--mono); font-size: 11px; }
+.box { fill: var(--paper); stroke: var(--rule); stroke-width: 1.2; }
+.box-a { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 1.4; }
+.arrow { stroke: var(--muted); stroke-width: 1.4; fill: none; marker-end: url(#ah); }
+.ahead { fill: var(--muted); }
+
+.scroll { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; background: var(--paper); border: 1px solid var(--rule); font-size: 14px; }
+th, td { padding: 8px 11px; text-align: left; border-bottom: 1px solid var(--rule); vertical-align: top; }
+th { font: 600 11px var(--body); text-transform: uppercase; letter-spacing: .09em; color: var(--muted); }
+td.c, th.c { text-align: center; }
+td.r, th.r { text-align: right; font-family: var(--mono); font-variant-numeric: tabular-nums; }
+tr.sum td { font-weight: 600; }
+.y { color: var(--ok); font-weight: 600; } .p { color: var(--hold); font-weight: 600; } .n { color: var(--stop); font-weight: 600; }
+
+.steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 10px; }
+.step { background: var(--paper); border: 1px solid var(--rule); padding: 14px; display: grid; gap: 6px; align-content: start; }
+.step .k { font: 500 12px var(--mono); color: var(--accent); }
+.step p { font-size: 14px; }
+.step .w { font-size: 13px; color: var(--muted); }
+
+.days { display: grid; gap: 8px; }
+.day { display: grid; grid-template-columns: 8.5rem 1fr; gap: 14px; background: var(--paper); border: 1px solid var(--rule); padding: 12px 14px; }
+.day .when { font: 700 16px/1.2 var(--display); }
+.day .when small { display: block; font: 500 12px var(--body); color: var(--muted); }
+.day ul { margin: 0; padding-left: 18px; display: grid; gap: 3px; font-size: 14px; }
+.chip { display: inline-block; font: 600 10.5px var(--body); text-transform: uppercase; letter-spacing: .08em; padding: 1px 6px; border: 1px solid currentColor; margin-left: 4px; }
+@media (max-width: 560px) { .day { grid-template-columns: 1fr; gap: 6px; } }
+
+.demo { background: var(--paper); border: 1px solid var(--rule); font: 12.5px/1.55 var(--mono); padding: 14px; overflow-x: auto; white-space: pre; }
+
+.rating { display: grid; gap: 8px; }
+.rrow { display: grid; grid-template-columns: minmax(0, 14rem) 1fr 3rem; gap: 12px; align-items: center; font-size: 14px; }
+.bar { height: 10px; background: var(--rule); position: relative; }
+.bar i { position: absolute; inset: 0 auto 0 0; background: var(--accent); }
+.rrow .num { text-align: right; }
+.rrow small { grid-column: 1 / -1; color: var(--muted); font-size: 12.5px; margin-top: -4px; }
+@media (max-width: 560px) { .rrow { grid-template-columns: 1fr 3rem; } .rrow .bar { grid-column: 1 / -1; grid-row: 2; } }
+.verdict { background: var(--paper); border: 1px solid var(--rule); padding: 16px 18px; display: grid; gap: 8px; }
+.verdict b.big { font: 700 34px/1 var(--display); color: var(--accent); }
+ul.plain { margin: 0; padding-left: 18px; display: grid; gap: 4px; max-width: 70ch; }
+footer { color: var(--muted); font-size: 12.5px; display: grid; gap: 4px; }
+a { color: var(--accent); }
+</style>
+
+<main>
+<header>
+  <div class="label">Capstone 26C04 · Kimura Industry · Phase 2 proposal · 26 Nov 2026</div>
+  <h1>Checking each part against its CAD</h1>
+  <p class="lede">A packing station that weighs the part, reads its exact outline from a light panel, and compares both with what the part's CAD model says they should be. If anything is unclear, a person decides.</p>
+  <div class="note">ENKHBAYAR Anu-Ujin · AI integration lead · numbers marked <i>est.</i> are estimates, not measurements</div>
+</header>
+
+<section>
+  <h2>1 · The goal</h2>
+  <div class="goal">
+    <strong>Before packing, confirm that the physical part is the part on its instruction sheet (生産指示書), so a wrong part never ships.</strong>
+    <blockquote>Kimura's engineers asked on 11 Nov: “How does it verify that the part name matches the actual part?” and “How does it tell apart similar-looking parts in 3D?”</blockquote>
+    <p>So the hard case is <b>near-identical parts</b>: same look, one hole or a few mm different. And the reference is the <b>CAD model</b>, because Kimura makes many parts in small numbers and new parts keep coming, so there are never enough photos to train on.</p>
+  </div>
+  <div class="tiles">
+    <div class="tile"><b class="num">0</b><span>wrong parts accepted: the main score, never traded</span></div>
+    <div class="tile"><b class="num">≥ 80%</b><span>right parts passed without a person (est. target)</span></div>
+    <div class="tile"><b class="num">≤ 20%</b><span>sent to a person (est. target)</span></div>
+    <div class="tile"><b class="num">≤ 10 s</b><span>per part at packing (est. target)</span></div>
+  </div>
+</section>
+
+<section>
+  <h2>2 · The idea in one picture</h2>
+  <p>Everything we compare against comes from the CAD file, worked out once per part. At the station we only measure the real part and compare.</p>
+  <figure class="fig wide">
+    <div class="scroll">
+    <svg viewBox="0 0 800 330" role="img" aria-label="Pipeline: sheet and CAD produce expected weight and outline; station measures; gate decides OK, hold or stop">
+      <defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ahead" d="M0,0 L10,5 L0,10 z"/></marker></defs>
+      <text x="10" y="18" class="label m">ONCE PER PART (OFFLINE)</text>
+      <rect class="box" x="10" y="30" width="130" height="56"/><text x="22" y="53" class="h">Instruction sheet</text><text x="22" y="72" class="m">Phase 1 OCR → part no.</text>
+      <rect class="box-a" x="180" y="30" width="130" height="56"/><text x="192" y="53" class="h">CAD model</text><text x="192" y="72" class="m">STEP / STL of that part</text>
+      <path class="arrow" d="M140,58 H178"/>
+      <rect class="box" x="350" y="10" width="200" height="40"/><text x="362" y="35" class="t">Volume × density → <tspan class="mono">expected g</tspan></text>
+      <rect class="box" x="350" y="58" width="200" height="40"/><text x="362" y="83" class="t">Resting poses → <tspan class="mono">outline in mm</tspan></text>
+      <rect class="box" x="350" y="106" width="200" height="40"/><text x="362" y="131" class="t">Renders → <tspan class="mono">reference views</tspan></text>
+      <path class="arrow" d="M310,50 C330,40 335,30 348,30"/><path class="arrow" d="M310,58 H348"/><path class="arrow" d="M310,70 C330,90 335,126 348,126"/>
+
+      <text x="10" y="190" class="label m">AT PACKING (EACH PART)</text>
+      <rect class="box" x="10" y="202" width="300" height="70"/><text x="22" y="226" class="h">Station</text><text x="22" y="245" class="t">Scale + LED backlight + one camera</text><text x="22" y="262" class="m">part laid flat, marker board gives mm</text>
+      <rect class="box" x="350" y="190" width="200" height="34"/><text x="362" y="212" class="t">1 · weight (g)</text>
+      <rect class="box" x="350" y="230" width="200" height="34"/><text x="362" y="252" class="t">2 · outline (mm) <tspan class="m">main check</tspan></text>
+      <rect class="box" x="350" y="270" width="200" height="34"/><text x="362" y="292" class="t">3 · look (photo vs renders)</text>
+      <path class="arrow" d="M310,220 H348"/><path class="arrow" d="M310,240 H348"/><path class="arrow" d="M310,260 C330,270 335,287 348,287"/>
+      <path class="arrow" d="M450,146 V186"/>
+
+      <rect class="box-a" x="590" y="150" width="200" height="90"/><text x="602" y="174" class="h">4 · Decide</text>
+      <text x="602" y="194" class="m">Expected CAD must beat the</text><text x="602" y="209" class="m">most similar other CAD by a</text><text x="602" y="224" class="m">calibrated margin on every check</text>
+      <path class="arrow" d="M550,207 H588"/><path class="arrow" d="M550,247 H588"/><path class="arrow" d="M550,287 C570,280 575,240 588,232"/>
+      <rect x="590" y="256" width="62" height="28" fill="none" stroke="var(--ok)" stroke-width="1.5"/><text x="606" y="275" class="t" style="fill:var(--ok)">OK</text>
+      <rect x="659" y="256" width="62" height="28" fill="none" stroke="var(--hold)" stroke-width="1.5"/><text x="670" y="275" class="t" style="fill:var(--hold)">HOLD</text>
+      <rect x="728" y="256" width="62" height="28" fill="none" stroke="var(--stop)" stroke-width="1.5"/><text x="740" y="275" class="t" style="fill:var(--stop)">STOP</text>
+      <text x="590" y="304" class="m">HOLD: live view next to the</text><text x="590" y="319" class="m">CAD outline; a person decides</text>
+    </svg>
+    </div>
+    <figcaption>CAD gives three expectations per part. The station measures the same three things. Parts with no CAD always go to HOLD.</figcaption>
+  </figure>
+</section>
+
+<section>
+  <h2>3 · Why a backlight outline is the main check</h2>
+  <p>Kimura's parts are machined metal: shiny, often oily. Shine confuses normal photos and breaks depth cameras. A light panel under the part turns it into a black shadow, so only the shape is left, and the shape can be compared in millimetres with the CAD. This is the principle behind shop-floor image measurement machines (Keyence IM series, ≈ $40k used); we do a cheap version with an LED panel and the lab camera.</p>
+  <figure class="fig">
+    <div class="scroll">
+    <svg viewBox="0 0 760 260" role="img" aria-label="Illustration: measured outline matches the expected CAD within 0.1 mm but differs from the near-twin by 3 mm at one step">
+      <text x="10" y="20" class="h">Illustration (not a measurement): a stepped shaft and its near-twin</text>
+      <!-- expected CAD -->
+      <text x="10" y="50" class="m">Expected CAD  (step at 40 mm)</text>
+      <path d="M20,70 H140 V60 H260 V70 H330 V110 H260 V120 H140 V110 H20 Z" fill="none" stroke="var(--accent)" stroke-width="2" stroke-dasharray="5 3"/>
+      <path d="M21,71 H140 V61 H259 V71 H329 V109 H259 V119 H140 V109 H21 Z" fill="var(--shadow)" opacity=".85"/>
+      <text x="20" y="140" class="m">measured shadow over CAD outline</text>
+      <text x="20" y="158" class="mono" style="fill:var(--ok)">max deviation 0.1 mm → match</text>
+      <!-- twin -->
+      <text x="400" y="50" class="m">Near-twin CAD  (step at 43 mm)</text>
+      <path d="M410,70 H545 V60 H650 V70 H720 V110 H650 V120 H545 V110 H410 Z" fill="none" stroke="var(--stop)" stroke-width="2" stroke-dasharray="5 3"/>
+      <path d="M411,71 H530 V61 H649 V71 H719 V109 H649 V119 H530 V109 H411 Z" fill="var(--shadow)" opacity=".85"/>
+      <line x1="530" y1="52" x2="545" y2="52" stroke="var(--stop)" stroke-width="2"/>
+      <text x="410" y="140" class="m">same shadow over the twin's outline</text>
+      <text x="410" y="158" class="mono" style="fill:var(--stop)">max deviation 3.0 mm → twin rejected</text>
+      <text x="10" y="200" class="t">Decision rule: OK only if the expected CAD fits well <tspan font-weight="600">and</tspan> clearly better than the most similar other CAD.</text>
+      <text x="10" y="222" class="m">Pixel size with the lab camera at ~200 mm field of view: ≈ 0.1 mm/px (est.). A 1 mm difference is ~10 px.</text>
+      <text x="10" y="242" class="m">Limit: the shadow cannot see blind holes, threads or features on the top face. Weight and photo checks cover those.</text>
+    </svg>
+    </div>
+  </figure>
+</section>
+
+<section>
+  <h2>4 · What each check can catch</h2>
+  <p>Each check reads a different property of the CAD, so a near-twin has to fool all of them at once to get through.</p>
+  <div class="scroll">
+  <table>
+    <thead><tr><th>Kind of mix-up</th><th class="c">1 Weight</th><th class="c">2 Outline</th><th class="c">3 Look</th><th>Covered?</th></tr></thead>
+    <tbody>
+      <tr><td>Different stock size (φD × L)</td><td class="c y">yes</td><td class="c y">yes</td><td class="c p">partly</td><td>strongly</td></tr>
+      <tr><td>Length or step position off by ≥ 0.5 mm</td><td class="c p">partly</td><td class="c y">yes</td><td class="c n">no</td><td>yes</td></tr>
+      <tr><td>Through-hole present / missing (along the view)</td><td class="c y">yes</td><td class="c y">yes</td><td class="c y">yes</td><td>strongly</td></tr>
+      <tr><td>Cross-hole, flat or slot on the side</td><td class="c y">yes</td><td class="c p">partly</td><td class="c y">yes</td><td>yes</td></tr>
+      <tr><td>Blind hole, thread, small chamfer</td><td class="c p">partly</td><td class="c n">no</td><td class="c p">partly</td><td class="hold-t">weak → HOLD if unsure</td></tr>
+      <tr><td>Aluminium vs steel, same shape</td><td class="c y">yes (×2.9)</td><td class="c n">no</td><td class="c p">partly</td><td>yes</td></tr>
+      <tr><td>Two steel grades, same shape</td><td class="c n">no</td><td class="c n">no</td><td class="c n">no</td><td class="stop-t">not covered (out of scope)</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <h3>How much does one hole weigh?</h3>
+  <p>Removed material, so the weight difference between a part and its twin with one extra hole. A 0.1 g scale sees all of these; oil film may add about ±0.5 g (est.), so tiny holes on light aluminium parts are borderline.</p>
+  <div class="scroll">
+  <table>
+    <thead><tr><th>Hole</th><th class="r">Steel (7.85 g/cm³)</th><th class="r">Aluminium (2.70 g/cm³)</th></tr></thead>
+    <tbody>
+      <tr><td>φ5 × 10 mm</td><td class="r">1.54 g</td><td class="r">0.53 g</td></tr>
+      <tr><td>φ8 × 20 mm</td><td class="r">7.89 g</td><td class="r">2.71 g</td></tr>
+      <tr><td>φ10 × 30 mm</td><td class="r">18.50 g</td><td class="r">6.36 g</td></tr>
+    </tbody>
+  </table>
+  </div>
+</section>
+
+<section>
+  <h2>5 · Options we looked at</h2>
+  <p>Four research rounds (sources in <span class="mono">docs/research.md</span>). Rated 1–5 for this shop: CAD-based, cheap, shiny metal, near-twins, ready by January.</p>
+  <div class="scroll">
+  <table>
+    <thead><tr><th>Option</th><th>What it is</th><th class="c">Fit</th><th>Why</th></tr></thead>
+    <tbody>
+      <tr><td><b>Backlight outline vs CAD</b></td><td>Shadow in mm vs CAD outline</td><td class="c">5</td><td>Exact, shine-proof, ¥5–10k (est.)</td></tr>
+      <tr><td><b>Weight vs CAD</b></td><td>Scale vs volume × density</td><td class="c">5</td><td>¥39,980 scale; catches holes and material</td></tr>
+      <tr><td><b>Photo vs CAD renders</b></td><td>DINOv2 features, edges</td><td class="c">4</td><td>Sees the top face; render vs real photo gap on metal</td></tr>
+      <tr><td>Calibrated hold rule</td><td>Thresholds tuned on look-alike pairs</td><td class="c">5</td><td>Turns "unsure" into a measured HOLD</td></tr>
+      <tr><td>Acoustic tap test</td><td>Microphone + tap, sound fingerprint</td><td class="c">3</td><td>Novel, cheap; needs real parts as reference, not CAD</td></tr>
+      <tr><td>CAD pose fit (FoundationPose)</td><td>Fit the 3D model to the image</td><td class="c">3</td><td>Strong 3D check; heavy, can fit a twin</td></tr>
+      <tr><td>Hand-turn video (Fuke)</td><td>Rotate part in front of camera</td><td class="c">—</td><td>Teammate's approach; we stay different</td></tr>
+      <tr><td>Depth camera</td><td>RealSense / Orbbec 3D</td><td class="c">2</td><td>Shiny metal breaks depth</td></tr>
+      <tr><td>Vision-language model</td><td>“Does this photo match the drawing?”</td><td class="c">1</td><td>Confident wrong answers (silent)</td></tr>
+      <tr><td>Commercial (Keyence IV4 / IM)</td><td>Turnkey vision</td><td class="c">2</td><td>¥0.5–1M+; closed tuning</td></tr>
+      <tr><td>Barcode / label</td><td>Scan sheet vs bag label</td><td class="c">—</td><td>Out of scope: project is CAD matching</td></tr>
+    </tbody>
+  </table>
+  </div>
+</section>
+
+<section>
+  <h2>6 · Hardware and cost</h2>
+  <div class="scroll">
+  <table>
+    <thead><tr><th>Item</th><th class="r">Cost (¥)</th><th>Status</th></tr></thead>
+    <tbody>
+      <tr><td>Scale 3 kg × 0.1 g (A&amp;D EK30KL)</td><td class="r">39,980</td><td>cited price (Monotaro), to request</td></tr>
+      <tr><td>LED backlight panel, A4</td><td class="r">5,000–10,000</td><td>est., to request</td></tr>
+      <tr><td>Camera, stand, PC (RTX 5070 Ti)</td><td class="r">0</td><td>have (lab)</td></tr>
+      <tr class="sum"><td>Core total</td><td class="r">≈ 45,000–50,000</td><td></td></tr>
+      <tr><td>Telecentric lens 0.5× (optional)</td><td class="r">15,000–30,000</td><td>est., only if outline error is too big</td></tr>
+      <tr><td>USB mic + striker for tap test (optional)</td><td class="r">10,000–25,000</td><td>est., experiment</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <p class="note">Plan B with no budget: a 0.1 g kitchen scale (≈ ¥3k, est.) and a tablet showing a white screen as the backlight. Good enough for the Wednesday demo.</p>
+</section>
+
+<section>
+  <h2>7 · How we prove “0 wrong accepted”</h2>
+  <p>Zero can't be proven, only bounded. We test every part against its most similar other CAD (an <i>impostor trial</i>). If N impostor trials give 0 accepted, the true wrong-accept rate is below about 3/N with 95% confidence (the “rule of three”).</p>
+  <figure class="fig">
+    <div class="scroll">
+    <svg viewBox="0 0 640 230" role="img" aria-label="Upper bound on wrong-accept rate falls from 10 percent at 30 trials to 1 percent at 300 trials">
+      <g id="r3"></g>
+    </svg>
+    </div>
+    <figcaption>Upper 95% bound on the wrong-accept rate when 0 of N impostor trials are accepted. To say “below 1%” we need about 300 impostor trials; lab parts × poses × look-alikes gets us there.</figcaption>
+  </figure>
+  <p>The test set is split once: <b>references</b> (CAD), <b>calibration</b> (to set thresholds) and a <b>final test</b> kept closed until 16 Dec and run once, the same discipline as the OCR benchmark.</p>
+</section>
+
+<section>
+  <h2>8 · What we can show on Wednesday 2 Dec</h2>
+  <p>The lab is not available tonight or tomorrow, so the demo is built so that it does not depend on the lab. Lab parts are a bonus if we get time on Monday or Tuesday.</p>
+  <div class="steps">
+    <div class="step"><div class="k">Level A · guaranteed</div><h3>CAD check engine, end to end</h3><p>Load public CAD models plus near-twins we make ourselves (one hole more, one step 2 mm longer). From each CAD: weight, resting poses, outline in mm. Simulated station photos (random rotation, blur, scale error) go through the gate.</p><p class="w">Shows: OK / HOLD / STOP per part, twin margins, impostor table.</p></div>
+    <div class="step"><div class="k">Level B · if lab Mon–Tue</div><h3>One real part with its CAD</h3><p>A tablet as backlight, the lab camera, marker board. Real shadow vs CAD outline in mm, and weight vs CAD if a scale is there. Kimura CAD stays on the lab PC.</p><p class="w">Shows: the method works on real metal, not only in simulation.</p></div>
+    <div class="step"><div class="k">Always</div><h3>This proposal + schedule</h3><p>Goal, design, evidence, budget request, and what we still need from Kimura (CAD count and format, CAD for the lab parts).</p><p class="w">Shows: a clear plan to January.</p></div>
+  </div>
+  <p class="label">Mock-up of the demo output (layout only, not a result)</p>
+  <div class="demo">part        expected  weight g (CAD)      outline max dev   twin margin   decision
+DEMO-01     DEMO-01   412.3 (413.1)  ok   0.12 mm  ok       2.9 mm        <span class="ok-t">OK</span>
+DEMO-01b    DEMO-01   410.8 (413.1)  ok   2.05 mm  FAIL     —             <span class="stop-t">STOP</span>   (twin: step +2 mm)
+DEMO-02     DEMO-02    86.4 (86.9)   ok   0.31 mm  ok       0.4 mm        <span class="hold-t">HOLD</span>   (twin too close)
+impostor trials: N = …   accepted: …   upper bound (95%): 3/N</div>
+  <h3>Day by day to Wednesday</h3>
+  <div class="days">
+    <div class="day"><div class="when">Thu 26 Nov<small>today</small></div><ul><li>Goal, research, plan, this proposal ✔</li><li>You review this page and say go / change</li></ul></div>
+    <div class="day"><div class="when">Fri 27 Nov<small>cloud</small></div><ul><li>Repo skeleton, tests, synthetic fixtures</li><li>CAD → weight, resting poses, outline in mm (trimesh)</li><li>Make near-twin CAD pairs</li></ul></div>
+    <div class="day"><div class="when">Sat–Sun<small>cloud</small></div><ul><li>Simulated station photos → outline in mm</li><li>Outline vs CAD matching, weight check, decision rule</li><li>Impostor test + report page</li></ul></div>
+    <div class="day"><div class="when">Mon–Tue<small>lab if possible</small></div><ul><li>Run on lab PC; count Kimura CAD files (totals only)</li><li>Level B: one real part on a tablet backlight</li><li>Ask Prof. Sato: scale + backlight <span class="chip">ask</span></li><li>Send questions to Kimura via Sakaguchi <span class="chip">ask</span></li></ul></div>
+    <div class="day"><div class="when">Wed 2 Dec<small>class</small></div><ul><li>Show Level A (+ B if done) and this plan</li></ul></div>
+  </div>
+</section>
+
+<section>
+  <h2>9 · Schedule to January</h2>
+  <figure class="fig wide">
+    <div class="scroll"><svg id="gantt" viewBox="0 0 800 390" role="img" aria-label="Schedule from 26 November to 13 January"></svg></div>
+    <figcaption>Blue = build, grey = needs the lab, red diamonds = deadlines. Final test runs once, 14–16 Dec, before the slides.</figcaption>
+  </figure>
+  <div class="scroll">
+  <table>
+    <thead><tr><th>When</th><th>Work</th><th>Done when</th></tr></thead>
+    <tbody>
+      <tr><td>26 Nov – 1 Dec</td><td>CAD check engine on public + synthetic CAD; budget and Kimura questions</td><td>Wednesday demo (Level A)</td></tr>
+      <tr><td>30 Nov – 6 Dec</td><td>Lab: count CAD, capture lab parts (weight, backlight, top + side photo)</td><td>Lab dataset frozen</td></tr>
+      <tr><td>3 – 8 Dec</td><td>Weight + outline vs CAD on lab data</td><td>First real scores</td></tr>
+      <tr><td>7 – 13 Dec</td><td>Photo vs CAD renders; calibrated gate; hold screen; team comparison</td><td>Full gate on dev data</td></tr>
+      <tr><td>14 – 16 Dec</td><td>Final test, once</td><td>Wrong-accepted, right %, hold %, s/part</td></tr>
+      <tr><td>18 Dec</td><td>Slides</td><td>Approved 17:00</td></tr>
+      <tr><td>23 Dec</td><td>Faculty final</td><td></td></tr>
+      <tr><td>24 Dec – 4 Jan</td><td>Live station demo; tap test if time; poster</td><td>Poster 5 Jan, engineers 6 Jan</td></tr>
+      <tr><td>7 – 13 Jan</td><td>Report</td><td>Submitted 13 Jan 23:59</td></tr>
+    </tbody>
+  </table>
+  </div>
+</section>
+
+<section>
+  <h2>10 · Review and rating of this plan</h2>
+  <p>A self-review. The weakest point is that nothing is measured yet: every number on this page is a design choice or an estimate until the lab data exists.</p>
+  <div class="rating" id="rating"></div>
+  <div class="verdict">
+    <div><b class="big num">3.9 / 5</b> <span class="note">average of the nine ratings above</span></div>
+    <p><b>Go.</b> Strong fit to what Kimura asked, cheap, and safe by design (unsure → HOLD). It will become a 4.5 once real parts pass the impostor test. It drops to about 3 if we cannot get CAD for the lab parts, so that is the first thing to secure.</p>
+  </div>
+  <h3>Main risks and what we do</h3>
+  <div class="scroll">
+  <table>
+    <thead><tr><th>Risk</th><th>Effect</th><th>Plan B</th></tr></thead>
+    <tbody>
+      <tr><td>No CAD for the lab parts</td><td>Cannot test on real parts</td><td>Ask Kimura this week; meanwhile model 2–3 lab parts ourselves from calipers</td></tr>
+      <tr><td>CAD format unreadable (e.g. native SolidWorks)</td><td>Pipeline cannot load it</td><td>Ask for STEP export; FreeCAD / OpenCascade conversion</td></tr>
+      <tr><td>Round parts look the same from every side</td><td>Outline cannot tell top-side features</td><td>Weight + side photo; HOLD when unsure</td></tr>
+      <tr><td>Too few lab parts for 300 impostor trials</td><td>Weak bound (e.g. 3/60 = 5%)</td><td>Report the honest bound; add synthetic twins and poses</td></tr>
+      <tr><td>No hardware budget</td><td>No scale</td><td>Kitchen scale + tablet backlight</td></tr>
+      <tr><td>Render vs photo gap on shiny metal</td><td>Look check unsure</td><td>Look check can only send to HOLD, never give OK alone</td></tr>
+    </tbody>
+  </table>
+  </div>
+</section>
+
+<section>
+  <h2>11 · What we need to decide</h2>
+  <ul class="plain">
+    <li><b>You:</b> go with this plan and the Wednesday demo scope (Level A guaranteed, B if lab)?</li>
+    <li><b>Prof. Sato:</b> scale (¥39,980) and LED backlight (≈ ¥5–10k est.)?</li>
+    <li><b>Kimura:</b> how many part numbers have CAD; file format; does it include the material; can we get CAD for the lab parts; which parts get mixed up in practice?</li>
+  </ul>
+</section>
+
+<footer>
+  <div>Repo (private): <span class="mono">ujjin0908-k/kimuraphase2</span> · <span class="mono">docs/GOAL.md</span>, <span class="mono">docs/PLAN.md</span>, <span class="mono">docs/research.md</span></div>
+  <div>No Kimura data on this page. Prices: cited where named, otherwise estimates.</div>
+</footer>
+</main>
+
+<script>
+(function () {
+  var NS = "http://www.w3.org/2000/svg";
+  function el(tag, attrs, text) { var e = document.createElementNS(NS, tag); for (var k in attrs) e.setAttribute(k, attrs[k]); if (text != null) e.textContent = text; return e; }
+
+  // Rule of three chart
+  var g = document.getElementById("r3");
+  var x0 = 60, x1 = 610, y0 = 190, y1 = 20, maxN = 400, maxP = 12;
+  function X(n) { return x0 + (n / maxN) * (x1 - x0); }
+  function Y(p) { return y0 - (p / maxP) * (y0 - y1); }
+  [0, 3, 6, 9, 12].forEach(function (p) {
+    g.appendChild(el("line", { x1: x0, x2: x1, y1: Y(p), y2: Y(p), stroke: "var(--rule)", "stroke-width": 1 }));
+    g.appendChild(el("text", { x: x0 - 8, y: Y(p) + 4, "text-anchor": "end", class: "m" }, p + "%"));
+  });
+  [0, 100, 200, 300, 400].forEach(function (n) {
+    g.appendChild(el("text", { x: X(n), y: y0 + 18, "text-anchor": "middle", class: "m" }, n));
+  });
+  g.appendChild(el("text", { x: (x0 + x1) / 2, y: y0 + 36, "text-anchor": "middle", class: "m" }, "impostor trials with 0 accepted (N)"));
+  var d = "";
+  for (var n = 25; n <= maxN; n += 5) { d += (d ? " L" : "M") + X(n).toFixed(1) + "," + Y(Math.min(maxP, 300 / n)).toFixed(1); }
+  g.appendChild(el("path", { d: d, fill: "none", stroke: "var(--accent)", "stroke-width": 2.5 }));
+  [[30, 10], [100, 3], [300, 1]].forEach(function (pt) {
+    g.appendChild(el("circle", { cx: X(pt[0]), cy: Y(pt[1]), r: 4.5, fill: "var(--accent)" }));
+    g.appendChild(el("text", { x: X(pt[0]) + 9, y: Y(pt[1]) - 8, class: "mono" }, "N=" + pt[0] + " → ≤ " + pt[1] + "%"));
+  });
+
+  // Gantt
+  var sv = document.getElementById("gantt");
+  var L = 190, px = 12, top = 40, rowH = 26;
+  var start = new Date(2026, 10, 26);
+  function off(m, dd) { return Math.round((new Date(m < 6 ? 2027 : 2026, m, dd) - start) / 864e5); }
+  function GX(o) { return L + o * px; }
+  var months = [["Nov 26", 0], ["Dec 1", off(11, 1)], ["Dec 8", off(11, 8)], ["Dec 15", off(11, 15)], ["Dec 22", off(11, 22)], ["Dec 29", off(11, 29)], ["Jan 5", off(0, 5)], ["Jan 13", off(0, 13)]];
+  months.forEach(function (m) {
+    sv.appendChild(el("line", { x1: GX(m[1]), x2: GX(m[1]), y1: top - 8, y2: 380, stroke: "var(--rule)", "stroke-width": 1 }));
+    sv.appendChild(el("text", { x: GX(m[1]), y: top - 14, "text-anchor": "middle", class: "m" }, m[0]));
+  });
+  var rows = [
+    ["Goal, research, plan", 0, 0, "done"],
+    ["CAD check engine (cloud)", off(10, 27), off(11, 1), "build"],
+    ["Lab capture + CAD count", off(10, 30), off(11, 6), "lab"],
+    ["Wednesday demo", off(11, 2), null, "ms"],
+    ["Weight + outline on lab data", off(11, 3), off(11, 8), "build"],
+    ["Photo vs renders, calibrated gate", off(11, 7), off(11, 13), "build"],
+    ["Hold screen, team comparison", off(11, 10), off(11, 13), "build"],
+    ["Final test (once)", off(11, 14), off(11, 16), "lab"],
+    ["Slides approved", off(11, 18), null, "ms"],
+    ["Faculty final", off(11, 23), null, "ms"],
+    ["Live station, tap test, poster", off(11, 24), off(0, 4), "build"],
+    ["Poster · engineers", off(0, 5), off(0, 6), "ms2"],
+    ["Final report", off(0, 7), off(0, 13), "build"]
+  ];
+  rows.forEach(function (r, i) {
+    var y = top + i * rowH;
+    sv.appendChild(el("text", { x: 8, y: y + 16, class: "t" }, r[0]));
+    if (r[3] === "ms" || r[3] === "ms2") {
+      [r[1], r[2]].forEach(function (o) {
+        if (o == null) return;
+        var cx = GX(o) + px / 2, cy = y + 11;
+        sv.appendChild(el("path", { d: "M" + cx + "," + (cy - 7) + " L" + (cx + 7) + "," + cy + " L" + cx + "," + (cy + 7) + " L" + (cx - 7) + "," + cy + " Z", fill: "var(--stop)" }));
+      });
+    } else {
+      var fill = r[3] === "lab" ? "var(--steel)" : r[3] === "done" ? "var(--ok)" : "var(--accent)";
+      sv.appendChild(el("rect", { x: GX(r[1]), y: y + 4, width: Math.max(px, (r[2] - r[1] + 1) * px), height: 15, fill: fill }));
+    }
+  });
+  var today = GX(0) + px / 2;
+  sv.appendChild(el("text", { x: today + 4, y: 382, class: "m" }, "today"));
+
+  // Ratings
+  var R = [
+    ["Fit to Kimura's ask", 5, "Answers both engineer questions directly, with CAD as the reference."],
+    ["Safety (wrong accepted = 0)", 4, "Every check can only send to HOLD; impostor test measures it. Steel grades not covered."],
+    ["Cost", 5, "About ¥50k core hardware (est.); runs on the lab PC."],
+    ["Shiny, oily metal", 4, "Outline and weight ignore shine; only the look check suffers."],
+    ["Near-twin coverage", 3, "Blind holes, threads and small chamfers are weak; they go to HOLD."],
+    ["Feasible by 6 Jan", 4, "Small, well-known parts (trimesh, OpenCV, DINOv2). Depends on CAD access."],
+    ["Evidence so far", 1, "Nothing measured on real parts yet; all numbers are estimates."],
+    ["Different from Fuke", 5, "No video, no hand rotation; a fixed station."],
+    ["Demo by Wed 2 Dec", 4, "Level A needs no lab; Level B depends on Mon–Tue lab time."]
+  ];
+  var box = document.getElementById("rating");
+  R.forEach(function (r) {
+    var row = document.createElement("div"); row.className = "rrow";
+    row.innerHTML = '<span></span><div class="bar"><i></i></div><span class="num"></span><small></small>';
+    row.children[0].textContent = r[0];
+    row.querySelector("i").style.width = (r[1] / 5 * 100) + "%";
+    row.children[2].textContent = r[1] + " / 5";
+    row.children[3].textContent = r[2];
+    box.appendChild(row);
+  });
+})();
+</script>
