@@ -1,0 +1,158 @@
+<title>CAD Check Demo</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500&display=swap">
+<style>
+/* Layout: results report. Headline numbers → what was tested → pictures → separation chart → tables → assumptions. Same tokens as the proposal page. */
+:root {
+  --bg: #f4f6f8; --paper: #ffffff; --ink: #18202a; --muted: #5a6675; --rule: #d6dde5;
+  --accent: #1f4fd1; --accent-soft: #e6ecfb; --ok: #13865f; --hold: #b4761a; --stop: #c23b2a; --imp: #c23b2a;
+  --display: "Space Grotesk", "Arial Narrow", system-ui, sans-serif; --body: "Inter", system-ui, sans-serif; --mono: "JetBrains Mono", ui-monospace, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #0f1419; --paper: #171e26; --ink: #e3e9ef; --muted: #98a5b3; --rule: #2a3541; --accent: #7c9cff; --accent-soft: #1b2645;
+  --ok: #3cc78f; --hold: #e3a54a; --stop: #ef7563; --imp: #ef7563; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #0f1419; --paper: #171e26; --ink: #e3e9ef; --muted: #98a5b3; --rule: #2a3541; --accent: #7c9cff; --accent-soft: #1b2645;
+  --ok: #3cc78f; --hold: #e3a54a; --stop: #ef7563; --imp: #ef7563; color-scheme: dark }
+body { background: var(--bg); color: var(--ink); font: 15px/1.6 var(--body);
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 32px 64px; }
+main { max-width: 920px; margin: 0 auto; display: grid; gap: 44px; }
+section, header { display: grid; gap: 14px; min-width: 0; }
+h1, h2, h3 { font-family: var(--display); margin: 0; line-height: 1.1; text-wrap: balance; }
+h1 { font-size: clamp(30px, 5vw, 44px); } h2 { font-size: 24px; } h3 { font-size: 16px; font-weight: 500; }
+p { margin: 0; max-width: 70ch; }
+.label { font: 600 11.5px/1 var(--body); text-transform: uppercase; letter-spacing: .12em; color: var(--muted); }
+.note { color: var(--muted); font-size: 13.5px; }
+.mono { font-family: var(--mono); font-variant-numeric: tabular-nums; font-size: .92em; }
+.small { font-size: 12.5px; color: var(--muted); }
+.badge { justify-self: start; border: 1px solid var(--hold); color: var(--hold); font: 600 12px var(--body); padding: 3px 9px; }
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 10px; }
+.tile { background: var(--paper); border: 1px solid var(--rule); padding: 14px; display: grid; gap: 4px; align-content: start; }
+.tile b { font: 700 30px/1 var(--display); font-variant-numeric: tabular-nums; }
+.tile span { color: var(--muted); font-size: 12.5px; }
+.tile.main { border-color: var(--ok); } .tile.main b { color: var(--ok); }
+.scroll { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; background: var(--paper); border: 1px solid var(--rule); font-size: 14px; }
+th, td { padding: 8px 11px; text-align: left; border-bottom: 1px solid var(--rule); vertical-align: top; }
+th { font: 600 11px var(--body); text-transform: uppercase; letter-spacing: .09em; color: var(--muted); }
+td.r, th.r { text-align: right; font-family: var(--mono); font-variant-numeric: tabular-nums; }
+td.ok { color: var(--ok); font-weight: 600; } td.hold { color: var(--hold); font-weight: 600; } td.stop { color: var(--stop); font-weight: 600; }
+.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
+.card { margin: 0; background: var(--paper); border: 1px solid var(--rule); display: grid; grid-template-rows: auto 1fr; }
+.card img { width: 100%; height: 200px; object-fit: contain; background: #f0f3f6; display: block; }
+.card figcaption { padding: 10px 12px 12px; display: grid; gap: 5px; align-content: start; font-size: 14px; min-width: 0; }
+.row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.pill { font: 700 11px var(--body); letter-spacing: .08em; padding: 2px 8px; border: 1.5px solid; }
+.pill.ok { color: var(--ok); } .pill.hold { color: var(--hold); } .pill.stop { color: var(--stop); }
+.fig { background: var(--paper); border: 1px solid var(--rule); padding: 14px; display: grid; gap: 8px; }
+.fig .scroll svg { display: block; width: 100%; min-width: 640px; height: auto; }
+svg text { font-family: var(--body); fill: var(--ink); } svg .m { fill: var(--muted); font-size: 11px; } svg .t { font-size: 12.5px; font-family: var(--mono); }
+svg .grid { stroke: var(--rule); } svg .lim { stroke: var(--accent); stroke-width: 2; stroke-dasharray: 4 3; }
+svg .g { fill: var(--ok); fill-opacity: .7; } svg .i { fill: var(--imp); fill-opacity: .7; }
+.legend { display: flex; gap: 16px; flex-wrap: wrap; font-size: 13px; color: var(--muted); }
+.dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; vertical-align: -1px; }
+ul { margin: 0; padding-left: 18px; display: grid; gap: 4px; max-width: 72ch; }
+pre { background: var(--paper); border: 1px solid var(--rule); padding: 12px; overflow-x: auto; font: 12.5px/1.5 var(--mono); margin: 0; }
+</style>
+<main>
+<header>
+  <div class="label">Capstone 26C04 · Kimura Industry · Phase 2 · Level A demo</div>
+  <h1>CAD check: first results</h1>
+  <p>Each part on the station is weighed, its backlight silhouette is measured in millimetres, and both are compared with the CAD of the part on the instruction sheet, and with every other CAD in the library to catch near-twins.</p>
+  <span class="badge">Simulated station · invented CAD parts · no Kimura data</span>
+</header>
+
+<section>
+  <h2>Headline numbers (test run, thresholds frozen beforehand)</h2>
+  <div class="tiles">
+    <div class="tile main"><b>$wrong_lib / $n_imp</b><span>wrong parts accepted (sheet says another part from the library). 95% upper bound ≈ $bound</span></div>
+    <div class="tile"><b>$right_ok</b><span>right parts passed without a person ($g_ok of $g_n)</span></div>
+    <div class="tile"><b>$held</b><span>right parts sent to a person (HOLD); $g_stop right parts stopped</span></div>
+    <div class="tile"><b>$secs s</b><span>per part, photo → decision against all $n_parts CAD (max $secs_max s, cloud CPU)</span></div>
+  </div>
+  <p class="note">$n_shots fresh test shots ($n_parts parts × 20), run once after the thresholds were set on $n_cal separate calibration shots. Every shot is also checked as if the sheet named each of the other parts: those are the impostor trials.</p>
+</section>
+
+<section>
+  <h2>What the engineers asked, part by part</h2>
+  <p>Silhouette as measured (dark) with the CAD outline of the part on the sheet laid over it. Blue: the CAD edge agrees with the measured edge. Red: off by more than 1 mm.</p>
+  <div class="cards">$cards</div>
+</section>
+
+<section>
+  <h2>Right part vs near-twin: how far apart?</h2>
+  <div class="fig">
+    <div class="legend"><span><i class="dot" style="background:var(--ok)"></i>right CAD vs right part (genuine)</span><span><i class="dot" style="background:var(--imp)"></i>left CAD vs its twin on the station</span></div>
+    <div class="scroll">$chart</div>
+    <p class="note">Outline deviation (99th percentile of edge distance, mm). Green dots must sit left of the OK limit; red dots must sit right of it, or the weight must catch them. Twins that the outline cannot see (cross-hole SH-104, blind hole FL-204, mirror BR-403, bore BU-302 lying down) sit on top of the green dots: those are exactly the cases weight or HOLD must handle.</p>
+  </div>
+</section>
+
+<section>
+  <h2>All trials</h2>
+  <div class="scroll"><table>
+    <thead><tr><th>Trial</th><th class="r">n</th><th class="r">OK</th><th class="r">HOLD</th><th class="r">STOP</th><th>Want</th></tr></thead>
+    <tbody>
+      <tr><td>Right part (sheet = station)</td><td class="r">$g_n</td><td class="r ok">$g_ok</td><td class="r">$g_hold</td><td class="r">$g_stop</td><td>OK, else HOLD; never STOP</td></tr>
+      <tr><td>Wrong part, its CAD in the library</td><td class="r">$n_imp</td><td class="r stop">$il_ok</td><td class="r">$il_hold</td><td class="r">$il_stop</td><td>OK = 0</td></tr>
+      <tr><td>Wrong part, its CAD <i>missing</i> (stress test)</td><td class="r">$n_unk</td><td class="r stop">$iu_ok</td><td class="r">$iu_hold</td><td class="r">$iu_stop</td><td>OK = 0</td></tr>
+      <tr><td>… of which designed near-twins</td><td class="r">$n_tw</td><td class="r stop">$wrong_tw</td><td class="r">$tw_hold</td><td class="r">$tw_stop</td><td>OK = 0</td></tr>
+    </tbody></table></div>
+  <h3>Right parts, per part number</h3>
+  <div class="scroll"><table>
+    <thead><tr><th>Part</th><th class="r">n</th><th class="r">OK</th><th class="r">HOLD</th><th class="r">STOP</th><th>Main reason when not OK</th></tr></thead>
+    <tbody>$per</tbody></table></div>
+  <p class="note">Why right parts were held: </p><ul class="note">$reasons</ul>
+</section>
+
+<section>
+  <h2>The CAD library used</h2>
+  <p>Fourteen invented machined parts in five families, each family with deliberate near-twins of the kind Kimura asked about.</p>
+  <div class="scroll"><table>
+    <thead><tr><th>Part</th><th>Family</th><th>Material</th><th>Twin of</th><th>Difference</th><th class="r">CAD weight g</th></tr></thead>
+    <tbody>$lib_rows</tbody></table></div>
+</section>
+
+<section>
+  <h2>Settings</h2>
+  <div class="scroll"><table>
+    <thead><tr><th>Thresholds (set on calibration shots)</th><th>Value</th></tr></thead>
+    <tbody>
+      <tr><td>Outline OK limit</td><td class="mono">$ok_mm mm</td></tr>
+      <tr><td>Another CAD within limit + margin counts as a rival → HOLD</td><td class="mono">+$margin mm</td></tr>
+      <tr><td>Outline STOP</td><td class="mono">≥ $stop_mm mm</td></tr>
+      <tr><td>Weight tolerance</td><td class="mono">±($w_abs g + $w_rel% of CAD weight); STOP beyond 5×</td></tr>
+    </tbody></table></div>
+  <div class="scroll"><table>
+    <thead><tr><th>Simulated station (assumptions)</th><th>Value</th></tr></thead>
+    <tbody>
+      <tr><td>Camera height, plain lens (perspective included)</td><td class="mono">$cam_h mm</td></tr>
+      <tr><td>Resolution at the panel</td><td class="mono">$mmpp mm/px</td></tr>
+      <tr><td>Placement off the centre mark (sd)</td><td class="mono">$place mm</td></tr>
+      <tr><td>Marker scale error (sd)</td><td class="mono">$scale_err %</td></tr>
+      <tr><td>Edge blur / sensor noise</td><td class="mono">$blur px / $noise grey levels</td></tr>
+      <tr><td>Material density spread (sd)</td><td class="mono">$dens %</td></tr>
+      <tr><td>Oil film / scale noise</td><td class="mono">0–$oil g / $scale_sd g sd</td></tr>
+    </tbody></table></div>
+</section>
+
+<section>
+  <h2>What this shows, and what it does not</h2>
+  <ul>
+    <li><b>Shows:</b> the full chain works: CAD → expected weight, resting poses and outline in mm → measured silhouette → OK / HOLD / STOP, with near-twins checked against the whole library.</li>
+    <li><b>Shows:</b> a 3 mm step, a moved hole, extra bolt holes and a 1 mm diameter change are separated by the outline; material and hidden holes by weight.</li>
+    <li><b>Shows:</b> when two CADs cannot be told apart (mirror-image parts, a blind hole lighter than the weight tolerance), the gate holds instead of guessing.</li>
+    <li><b>Does not show:</b> real-photo performance. Real backlight photos have glare at edges, burrs, chamfers and oil; the simulation is cleaner. Next step is Level B: real parts with their CAD on the lab PC.</li>
+    <li><b>Does not show:</b> features hidden from the top (threads, blind holes on the underside) beyond what weight catches. The photo-vs-render check is the next module.</li>
+  </ul>
+</section>
+
+<section>
+  <h2>Reproduce</h2>
+<pre>pip install -e .
+cadcheck bench --cal 12 --test 20      # writes out/results.json
+cadcheck report out/results.json out/report.html
+cadcheck check --cad SH-101.stl --photo shot.png --marker-mm 40 --weight 401.5 --library cad/   # real photo</pre>
+  <p class="note">Repository (private): ujjin0908-k/kimuraphase2. Wrong-accept bound uses the rule of three (3/N, 95%).</p>
+</section>
+</main>

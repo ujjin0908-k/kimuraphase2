@@ -1,0 +1,25 @@
+[project]
+name = "cadcheck"
+version = "0.1.0"
+description = "Check a machined part against its CAD: weight, backlight outline in mm, calibrated OK/HOLD/STOP gate"
+requires-python = ">=3.11"
+dependencies = ["numpy", "scipy", "trimesh", "manifold3d", "opencv-python-headless", "pillow", "networkx", "rtree", "shapely"]
+
+[project.optional-dependencies]
+dev = ["pytest"]
+
+[project.scripts]
+cadcheck = "cadcheck.cli:main"
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.setuptools.package-data]
+cadcheck = ["*.html"]

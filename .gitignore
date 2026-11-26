@@ -1,5 +1,11 @@
-.claude/*.usage-zero.bak
-.usage-zero/
-graphify-out/*
-!graphify-out/GRAPH_REPORT.md
-!graphify-out/graph.json
+.venv/
+__pycache__/
+*.egg-info/
+out/
+# Kimura data never goes in the repo
+data/
+*.step
+*.stp
+*.igs
+*.iges
+*.sldprt

@@ -1,0 +1,91 @@
+import numpy as np
+import pytest
+import trimesh
+import cv2
+
+from cadcheck.cad import DENSITY, GRID_MM, build
+from cadcheck.catalog import bracket, shaft
+from cadcheck.gate import Evidence, Thresholds, decide
+from cadcheck.match import Match, Outline, outline_distance
+from cadcheck.measure import mm_per_px_from_aruco, outline_from_image
+from cadcheck.raster import silhouette
+from cadcheck.station import StationConfig, shoot
+
+
+def lying_outline(mesh, angle_deg=0.0):
+    t = trimesh.transformations.rotation_matrix(np.deg2rad(angle_deg), [0, 0, 1])
+    v = trimesh.transform_points(mesh.vertices, t)
+    v[:, 2] -= v[:, 2].min()
+    m, _ = silhouette(v, mesh.faces, GRID_MM, cam_h=None)
+    return Outline.from_mask(m, GRID_MM)
+
+
+def test_weight_from_cad_volume():
+    cyl = trimesh.creation.cylinder(radius=10, height=20, sections=256)
+    ref = build("CYL", cyl, "steel", cam_h=None)
+    assert ref.weight_g == pytest.approx(np.pi * 100 * 20 / 1000 * DENSITY["steel"], rel=0.002)
+
+
+def test_same_part_any_rotation_matches():
+    b = bracket([(-25, -10, 4), (25, -10, 4), (20, 12, 5)])
+    a, r = lying_outline(b), lying_outline(b, 37)
+    assert outline_distance(r, a).score <= 0.3
+
+
+def test_hole_moved_5mm_is_far():
+    a = lying_outline(bracket([(-25, -10, 4), (25, -10, 4), (20, 12, 5)]))
+    b = lying_outline(bracket([(-20, -10, 4), (25, -10, 4), (20, 12, 5)]))
+    assert outline_distance(b, a).score > 2.0
+
+
+def test_step_shift_3mm_is_far():
+    # shafts lie along X after a 90 deg turn
+    turn = trimesh.transformations.rotation_matrix(np.pi / 2, [0, 1, 0])
+    s1 = shaft([(15, 40), (10, 60), (8, 20)]); s1.apply_transform(turn)
+    s2 = shaft([(15, 43), (10, 57), (8, 20)]); s2.apply_transform(turn)
+    assert outline_distance(lying_outline(s2), lying_outline(s1)).score > 2.0
+
+
+def test_mirror_image_is_indistinguishable_by_outline():
+    holes = [(-25, -10, 4), (25, -10, 4), (20, 12, 5)]
+    a = lying_outline(bracket(holes))
+    m = lying_outline(bracket([(-x, y, r) for x, y, r in holes]))
+    assert outline_distance(m, a).score <= 0.3          # flipped over, it looks the same
+    assert outline_distance(m, a, allow_mirror=False).score > 2.0
+
+
+def _lib():
+    b1 = build("B1", bracket([(-25, -10, 4), (25, -10, 4)]), "steel", cam_h=None)
+    b2 = build("B2", bracket([(-20, -10, 4), (25, -10, 4)]), "steel", cam_h=None)
+    return {"B1": b1, "B2": b2}
+
+
+def _ev(weight, fits):
+    o = Outline.from_mask(np.ones((5, 5), bool), GRID_MM)
+    return Evidence(weight, o, {k: Match(v, 0, False, v) for k, v in fits.items()})
+
+
+def test_gate_ok_hold_stop():
+    lib, th = _lib(), Thresholds()
+    w = lib["B1"].weight_g
+    assert decide("B1", _ev(w, {"B1": 0.2, "B2": 4.0}), lib, th).verdict == "OK"
+    assert decide("B1", _ev(w, {"B1": 0.2, "B2": 0.3}), lib, th).verdict == "HOLD"   # twin fits too
+    assert decide("B1", _ev(w, {"B1": 0.5, "B2": 4.0}), lib, th).verdict == "HOLD"   # unsure fit
+    assert decide("B1", _ev(w, {"B1": 4.0, "B2": 0.2}), lib, th).verdict == "STOP"   # clear mismatch
+    assert decide("B1", _ev(w * 0.5, {"B1": 0.2, "B2": 4.0}), lib, th).verdict == "STOP"  # wrong material
+
+
+def test_simulated_photo_area_close_to_cad():
+    ref = build("B1", bracket([(-25, -10, 4), (25, -10, 4)]), "steel", cam_h=500)
+    shot = shoot(ref, StationConfig(), np.random.default_rng(0))
+    o, _ = outline_from_image(shot.image, shot.mm_per_px_est)
+    best = min(outline_distance(o, p.outline).score for p in ref.poses)
+    assert best < 0.6
+
+
+def test_aruco_scale():
+    d = cv2.aruco.getPredefinedDictionary(cv2.aruco.DICT_4X4_50)
+    marker = cv2.aruco.generateImageMarker(d, 0, 200)
+    img = np.full((400, 400), 255, np.uint8)
+    img[100:300, 100:300] = marker
+    assert mm_per_px_from_aruco(img, 40.0) == pytest.approx(0.2, rel=0.02)

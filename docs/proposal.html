@@ -274,7 +274,7 @@ a { color: var(--accent); }
 </section>
 
 <section>
-  <h2>8 · What we can show on Wednesday 2 Dec</h2>
+  <h2>8 · What we show on Wednesday 2 Dec (pitch to the engineers)</h2>
   <p>The lab is not available tonight or tomorrow, so the demo is built so that it does not depend on the lab. Lab parts are a bonus if we get time on Monday or Tuesday.</p>
   <div class="steps">
     <div class="step"><div class="k">Level A · guaranteed</div><h3>CAD check engine, end to end</h3><p>Load public CAD models plus near-twins we make ourselves (one hole more, one step 2 mm longer). From each CAD: weight, resting poses, outline in mm. Simulated station photos (random rotation, blur, scale error) go through the gate.</p><p class="w">Shows: OK / HOLD / STOP per part, twin margins, impostor table.</p></div>
@@ -322,7 +322,29 @@ impostor trials: N = …   accepted: …   upper bound (95%): 3/N</div>
 </section>
 
 <section>
-  <h2>10 · Review and rating of this plan</h2>
+  <h2>10 · Next to Fuke's plan</h2>
+  <p>Fuke's plan: the worker turns the part by hand in front of one camera, and SAM3 cuts the part out of each frame. The two plans are strong on different mix-ups, so the fair way to choose is the shared benchmark: same parts, same near-twin pairs, same four scores.</p>
+  <div class="scroll">
+  <table>
+    <thead><tr><th></th><th>Ours: weight + backlight outline vs CAD</th><th>Fuke: hand-turned video</th></tr></thead>
+    <tbody>
+      <tr><td>Near-twins a few mm apart (length, step, diameter)</td><td class="y">strong: measured in mm against CAD</td><td class="n">weak: no mm scale, pose keeps changing</td></tr>
+      <tr><td>Shiny or oily metal</td><td class="y">strong: shadow and weight ignore shine</td><td class="n">weak: glare changes every frame</td></tr>
+      <tr><td>Features on other sides (cross-holes, top-face details)</td><td class="n">weak: goes to HOLD</td><td class="y">strong: sees every side</td></tr>
+      <tr><td>Aluminium vs steel, same shape</td><td class="y">strong: weight</td><td class="n">weak</td></tr>
+      <tr><td>Same result every time</td><td class="y">fixed station, part laid flat</td><td class="p">depends on how the worker turns it; hand covers the part</td></tr>
+      <tr><td>Time per part</td><td class="y">place and read, ~2–5 s (est.)</td><td class="p">several seconds of turning (est.)</td></tr>
+      <tr><td>Extra hardware</td><td class="p">~¥50k (est.)</td><td class="y">none</td></tr>
+      <tr><td>Matches CAD in mm</td><td class="y">directly</td><td class="p">needs the pose in every frame first</td></tr>
+      <tr><td>Evidence so far</td><td class="p">simulation only (Wednesday demo)</td><td class="p">SAM3 cut-out 98% of 193 still frames; matching not shown</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <p><b>Pitch:</b> ours <i>measures the part in millimetres against its CAD</i>; Fuke's <i>looks at every side</i>. Ours answers the engineers' near-twin question directly. The strongest final system is likely both: our station for weight and outline, plus one side view or a short turn for hidden features, and a part passes only when both agree.</p>
+</section>
+
+<section>
+  <h2>11 · Review and rating of this plan</h2>
   <p>A self-review. The weakest point is that nothing is measured yet: every number on this page is a design choice or an estimate until the lab data exists.</p>
   <div class="rating" id="rating"></div>
   <div class="verdict">
@@ -346,7 +368,7 @@ impostor trials: N = …   accepted: …   upper bound (95%): 3/N</div>
 </section>
 
 <section>
-  <h2>11 · What we need to decide</h2>
+  <h2>12 · What we need to decide</h2>
   <ul class="plain">
     <li><b>You:</b> go with this plan and the Wednesday demo scope (Level A guaranteed, B if lab)?</li>
     <li><b>Prof. Sato:</b> scale (¥39,980) and LED backlight (≈ ¥5–10k est.)?</li>
