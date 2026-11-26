@@ -98,8 +98,10 @@ def calibrate(shots, refs, specs) -> Thresholds:
     """Outline limit from genuine fits (99th percentile x 1.25), then widen the rival margin / lower the
     limit until no impostor is accepted on the calibration shots. Calibrated on the normal setting
     (the wrong part's CAD is in the library); the 'unknown' setting is a stress test, reported as is."""
-    gen = [ev.fits[s.true_part].score for s, ev in shots if ev is not None]
-    th = Thresholds(outline_ok_mm=round(float(np.percentile(gen, 99)) * 1.25, 2))
+    gen = np.array([ev.fits[s.true_part].score for s, ev in shots if ev is not None])
+    # typical fits set the limit; a few broken photos (glare, dust) must not drag it up: they go to HOLD
+    ok = float(np.clip(max(np.percentile(gen, 90) * 1.25, np.median(gen) * 2.0), 0.3, 1.0))
+    th = Thresholds(outline_ok_mm=round(ok, 2))
     for _ in range(20):
         trials = run_trials(shots, refs, specs, th, "calibration")
         bad = [t for t in trials if t.kind == "impostor" and t.setting == "library" and t.verdict == "OK"]

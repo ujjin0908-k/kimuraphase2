@@ -99,25 +99,33 @@ def outline_distance(meas: Outline, ref: Outline, coarse_only: bool = False, all
     if ra > 1.6 or ra < 1 / 1.6:
         return Match(FAR_MM, 0.0, False, FAR_MM, FAR_MM)
     sp = _sub(meas.pts, 400)
-    cands = []
+    so = _sub(meas.pts[meas.outer], 400) if meas.outer is not None and meas.outer.any() else sp
+    cands_all, cands_out = [], []
     for mirror in ((False, True) if allow_mirror else (False,)):
-        for a in np.arange(0, 360, 4.0):
-            cands.append((float(np.mean(_lookup(ref, _rot(sp, a, mirror)))), a, mirror))
-    cands.sort()
+        for a in np.arange(0, 360, 3.0):
+            cands_all.append((float(np.mean(_lookup(ref, _rot(sp, a, mirror)))), a, mirror))
+            cands_out.append((float(np.mean(_lookup(ref, _rot(so, a, mirror)))), a, mirror))
+    cands_all.sort(); cands_out.sort()
+    # glare can fake a hole and pull the all-edges alignment off; outer-only alignment is blind to holes
+    # (a round flange looks the same at any angle). Refine candidates from both and keep the best of each.
+    starts = cands_all[: (1 if coarse_only else 3)] + cands_out[: (0 if coarse_only else 2)]
     best = None
+    best_outer = None
     i1, i2 = _idx(len(meas.pts), 3000, 1), _idx(len(ref.pts), 3000, 2)
     fp, rp = meas.pts[i1], ref.pts[i2]
-    for _, a0, mirror in cands[: (1 if coarse_only else 3)]:
-        for a in np.arange(a0 - 4, a0 + 4.01, 0.5):
+    for _, a0, mirror in starts:
+        for a in np.arange(a0 - 4.5, a0 + 4.51, 0.5):
             d1 = _lookup(ref, _rot(fp, a, mirror))
             # reverse direction: rotate the reference points back into the measured frame
             back = _rot(rp, -a, False)
             if mirror:
                 back = back * np.array([-1.0, 1.0])
             d2 = _lookup(meas, back)
-            s, so = _scores(meas, ref, d1, i1, d2, i2)
-            if best is None or s < best.score:
-                best = Match(s, float(a % 360), mirror, float(max(d1.max(), d2.max())), so)
+            s_, so_ = _scores(meas, ref, d1, i1, d2, i2)
+            if best is None or s_ < best.score:
+                best = Match(s_, float(a % 360), mirror, float(max(d1.max(), d2.max())), so_)
+            best_outer = so_ if best_outer is None else min(best_outer, so_)
+    best.outer = min(best.outer, best_outer)
     return best
 
 

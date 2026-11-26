@@ -95,4 +95,4 @@ def refit_in_place(ref: CadRef, pose: Pose, m: Match, meas: Outline) -> Match:
         v[:, :2] += meas.table_xy - c
     mask, _ = silhouette(v, ref.mesh.faces, GRID_MM, ref.cam_h)
     r = aligned_distance(meas, Outline.from_mask(mask, GRID_MM))
-    return Match(r.score, (m.angle + r.angle) % 360, m.mirror, r.max_mm, r.outer)
+    return Match(r.score, (m.angle + r.angle) % 360, m.mirror, r.max_mm, min(r.outer, m.outer) if r.score <= m.score + 1.0 else r.outer)

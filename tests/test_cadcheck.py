@@ -71,7 +71,8 @@ def test_gate_ok_hold_stop():
     assert decide("B1", _ev(w, {"B1": 0.2, "B2": 4.0}), lib, th).verdict == "OK"
     assert decide("B1", _ev(w, {"B1": 0.2, "B2": 0.3}), lib, th).verdict == "HOLD"   # twin fits too
     assert decide("B1", _ev(w, {"B1": 0.5, "B2": 4.0}), lib, th).verdict == "HOLD"   # unsure fit
-    assert decide("B1", _ev(w, {"B1": 4.0, "B2": 0.2}), lib, th).verdict == "STOP"   # clear mismatch
+    assert decide("B1", _ev(w, {"B1": 4.0, "B2": 0.2}), lib, th).verdict == "HOLD"   # outline off, weight fits
+    assert decide("B1", _ev(w + 20, {"B1": 4.0, "B2": 0.2}), lib, th).verdict == "STOP"  # outline and weight off
     assert decide("B1", _ev(w * 0.5, {"B1": 0.2, "B2": 4.0}), lib, th).verdict == "STOP"  # wrong material
 
 

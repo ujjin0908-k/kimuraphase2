@@ -55,16 +55,18 @@ def shoot(ref: CadRef, cfg: StationConfig, rng: np.random.Generator) -> Shot:
     ts, ps = zip(*ref.all_poses)
     ps = np.array(ps) / np.sum(ps)
     k = int(rng.choice(len(ts), p=ps))
-    ang = float(rng.uniform(0, 360))
-    off = rng.normal(0, cfg.place_sd_mm, 2)
-    rot = trimesh.transformations.rotation_matrix(np.deg2rad(ang), [0, 0, 1])
-    rot[:2, 3] = off
-    v = trimesh.transform_points(ref.mesh.vertices, rot @ ts[k])
-    if cfg.realistic:  # this part is a little bigger or smaller than nominal
-        v = v * (1 + rng.normal(0, cfg.tol_sd))
     h, w = cfg.size_px
     origin = -np.array([w, h]) * cfg.mm_per_px / 2
-    mask = rasterize(project(v, cfg.cam_h), ref.mesh.faces, cfg.mm_per_px, origin, (h, w))
+    size = 1 + rng.normal(0, cfg.tol_sd) if cfg.realistic else 1.0  # this part is a little bigger/smaller
+    for _ in range(50):  # the worker keeps the part off the marker (lab checklist)
+        ang = float(rng.uniform(0, 360))
+        off = rng.normal(0, cfg.place_sd_mm, 2)
+        rot = trimesh.transformations.rotation_matrix(np.deg2rad(ang), [0, 0, 1])
+        rot[:2, 3] = off
+        v = trimesh.transform_points(ref.mesh.vertices, rot @ ts[k]) * size
+        mask = rasterize(project(v, cfg.cam_h), ref.mesh.faces, cfg.mm_per_px, origin, (h, w))
+        if not cfg.marker_mm or not mask[_marker_box(cfg, margin_mm=10)].any():
+            break
     if cfg.realistic:
         mask = _real_edges(mask, cfg, rng)
     # backlight: slightly uneven panel, dark part, soft edge, sensor noise
@@ -133,6 +135,14 @@ def _real_panel_and_glare(img, mask, panel, cfg: StationConfig, rng):
         g = cv2.GaussianBlur(g, (0, 0), 15)
         out = np.where(mask, out, out - g)
     return out
+
+
+def _marker_box(cfg: StationConfig, margin_mm: float = 0.0):
+    side = int(round(cfg.marker_mm / cfg.mm_per_px)) + 2 * int(round(4 / cfg.mm_per_px))
+    m = int(round(margin_mm / cfg.mm_per_px))
+    y0 = (cfg.size_px[0] - side) // 2
+    x0 = int(round(8 / cfg.mm_per_px))
+    return slice(max(0, y0 - m), y0 + side + m), slice(max(0, x0 - m), x0 + side + m)
 
 
 def _paper_marker(img, cfg: StationConfig):
