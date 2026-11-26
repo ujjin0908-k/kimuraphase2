@@ -37,8 +37,13 @@ Start here in the next chat. Private repo: `ujjin0908-k/kimuraphase2` (team has 
 - Pitch deck (14 slides, EN + JP subtitles, speaker notes): https://claude.ai/artifact/2S5gJZ5vVB1MqBuGf85chU
 - Script + 3 Japanese lines + Q&A: `docs/pitch-script.md`.
 
+## Session 4c (26 Nov)
+- Level B tools: STEP/IGES loading (`load.py`, cascadio, metres→mm, closed-mesh check); marker sheet `docs/marker_40mm.pdf`; marker masking + tilt + proximity warnings; border blobs ignored; `check --picture`; `cadcheck session` scores a folder of real photos with automatic wrong-part trials. 11 tests pass.
+- Checklist: `docs/levelB-checklist.md`.
+- shortcut: no lens-distortion correction; build checkerboard calibration if right parts show 0.5–1 mm off near picture edges.
+
 ## Next
-1. Level B on lab PC (Mon–Tue): one real part + its CAD (STL), tablet backlight, ArUco marker 40 mm: `cadcheck check --cad X.stl --photo shot.png --marker-mm 40 --weight W --library cad/`.
+1. Level B on lab PC (Mon–Tue): follow `docs/levelB-checklist.md`.
 2. Prepare the Wednesday pitch (2–3 Japanese lines; show results page + live `cadcheck` run).
 3. Ask Prof. for scale + backlight; Kimura questions (CAD count/format, CAD for lab parts).
 
