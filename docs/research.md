@@ -36,6 +36,17 @@ Web search, 26 Nov 2026. Numbers are what each source reports about itself; vend
 
 Not found: a public SME case combining weight + image for machined parts. Weight checks are standard in logistics, not yet documented for this.
 
+## Round 3 (26 Nov, search snippets only — arxiv.org and ncbi.nlm.nih.gov blocked by session network)
+
+| Source | Finding | Meaning for us |
+|---|---|---|
+| CALIPER | Confirmed: size only decides when the appearance margin (best vs 2nd best) is small ("margin-conditioned metric fusion"). 18 single-colour 3D-printed parts + robot-arm demo. Accuracy numbers not read yet | Copy the rule: photo first, size/weight decide only when top-2 photo scores are close. Their parts are plastic, not shiny metal |
+| MVIP (Fraunhofer IPK, 2025) | 308 industrial part classes, 18 super-classes; 10 calibrated RGB-D cameras **+ a scale**; per-object **weight**, package size (W×H×L), text tags, masks. Reported >95% top-1 (secondary review, not checked) | **Best public test set for our gate**: has photo + weight + size for the same parts. Data: fordatis.fraunhofer.de handle 358 (licence not checked) |
+| Engine-tube study (Sensors 2023, 10.3390/s23156779) | Near-identical unmarked tubes; compares keypoints (SIFT/ORB), silhouettes, geometric extent on a small demonstrator set. Winner not read | Silhouette + extent ≈ our marker-mm size check; read result when ncbi is reachable |
+| Depth-NOCTIS | Adding depth size score to DINOv2 instance segmentation: +1.1 AP | Size helps, but modestly, when appearance already strong |
+
+Still to read in full: CALIPER results table, engine-tube winner, MVIP licence + download size.
+
 ## Takeaways
 
 1. Nobody serious relies on one camera image alone. Real systems combine **2+ independent signals** (image + weight, barcode + image, appearance + size).
@@ -46,6 +57,7 @@ Not found: a public SME case combining weight + image for machined parts. Weight
 
 ## Sources
 
+- Round 3: https://arxiv.org/html/2502.15448v1 · https://fordatis.fraunhofer.de/handle/fordatis/358 · https://mdpi.com/1424-8220/23/15/6779 · https://arxiv.org/pdf/2507.01463v4
 - Round 2: https://arxiv.org/pdf/2609.17820 · https://arxiv.org/pdf/2502.15448 · https://www.ncbi.nlm.nih.gov/pmc/articles/PMC10422286/ · https://okbizcs.okwave.jp/mori.nc-net/qa/q9475026.html · https://www.ricoh.co.jp/service/digital-manufacturing/media/article/detail06 · https://mbp-japan.com/gunma/monozukuri-takasaki/column/5206914/ · https://mpofcinci.com/blog/part-identification-best-practices-for-oems/ · https://mmsonline.com/articles/precision-metal-fabricator-depends-on-multimedia-software-to-maintain
 
 - NEC image+weight: https://monoist.itmedia.co.jp/mn/articles/1411/19/news112.html · https://jpn.nec.com/logistics_service/logistics/pdf/ca_gazou_kenpin_leaf.pdf

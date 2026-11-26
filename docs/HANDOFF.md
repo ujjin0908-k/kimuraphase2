@@ -9,6 +9,12 @@ Start here in the next chat. Private repo: `ujjin0908-k/kimuraphase2` (team has 
 - Already-built code to reuse: `26C04/ocrbench` branch `claude/affectionate-meitner-swn48g` commit `6d77463` (`ocrbench parts`: sheet spec reader, ArUco mm measurement, SAM3 segmenter, pass/fail/cannot-check, SQLite registry of confirmed parts, calibrate). Tested on invented photos only.
 - Usage Zero kit is committed here (`.claude/settings.json`, hook, CLAUDE.md block). `/reload-plugins` is not available in remote sessions, so add-ons load next session (hook) or from the first message via the environment setup script (`docs/cloud-setup-script.sh`).
 
+## Session 2 (26 Nov)
+- Usage Zero not active this session (no usage-zero agents, no /ponytail-review). Check setup script / hook.
+- Network blocks arxiv.org, www.ncbi.nlm.nih.gov (and likely fordatis.fraunhofer.de): read abstracts only. Round 3 in `docs/research.md`.
+- Found **MVIP**: public part dataset with photo + weight + size → test set for the lead candidate.
+- Added `docs/brainstorm.md` §6 prototype plan (verification framing, near-twin impostors, CALIPER-style gate) and §7 Kimura questions draft.
+
 ## Next
 1. Check Usage Zero is active (subagents `usage-zero:haiku-scout` / `sonnet-writer`, `/ponytail-review`).
 2. Brainstorm with owner: confirm the lead candidate or pick another (§1 table A–F).

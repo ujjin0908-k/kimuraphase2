@@ -56,3 +56,39 @@ Risks to check:
 - CAD format: STEP / IGES / DXF / paper only?
 - Which parts get mixed up in practice?
 - What must be checked: shape only, or holes/threads/finish?
+
+## 6. Prototype plan (draft, public data only)
+
+Framing: **verification, not classification**. The sheet already says which part to expect, so each test is "claimed part X + photo + weight → OK / hold / stop".
+
+Data: MVIP (photo + weight + package size per part, 308 classes). No Kimura data.
+
+Test pairs per sample:
+- genuine: claim = true class
+- impostor: claim = **nearest look-alike** class (top DINOv2 neighbour of another class) — the near-twin case that matters
+
+Signals:
+1. Photo: DINOv2 (ViT-S/14 first, local GPU or CPU) cosine to the claimed part's reference photos (k = 1, 3, 5 shots)
+2. Weight: |w − w_ref| / w_ref vs tolerance (scale precision + part variation)
+3. Size: package size W×H×L vs reference (stands in for sheet φD×L + marker mm)
+
+Gate (CALIPER-style): photo score high and margin to best other part large → check weight/size → all pass = OK; any unsure = hold; clear weight/size conflict = stop.
+Thresholds set on a calibration split so wrong-accepted = 0 there, then reported on a held-out split.
+
+Report: wrong accepted (target 0) · right accepted % · hold % · ms/part — per signal alone and combined, to show what each signal adds.
+
+shortcut: MVIP weight may be one value per class, so real part-to-part spread is unknown; add simulated ±noise, upgrade when Kimura weights exist.
+shortcut: MVIP parts are not Kimura's turned/milled metal; results show the method, not Kimura accuracy.
+
+Blocked now: arxiv.org, ncbi, fordatis (download) not in the session's allowed domains; licence unchecked.
+
+## 7. Questions for Kimura (draft, to send via the team)
+
+1. Per month: how many part numbers are repeats vs first-time? (decides how often photo + weight references exist)
+2. Lightest and heaviest part? Typical batch size? (scale range and precision)
+3. Which parts have been mixed up before, or are most alike? Can we photograph 3–5 such pairs?
+4. What counts as "wrong part": different part number only, or also wrong material/finish/missing hole/thread?
+5. Where would the check happen: at the machine, inspection, or packing? Is there room for a scale + camera?
+6. CAD format, if any: STEP / IGES / DXF / paper drawing only?
+7. May a local PC store photos and weights of confirmed parts (registry), and for how long?
+8. Who confirms a new part the first time (First Article): worker, inspector, leader?
