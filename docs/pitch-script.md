@@ -1,0 +1,65 @@
+# Wednesday 2 Dec pitch — script (about 8 min + live demo)
+
+Deck: https://claude.ai/artifact/2S5gJZ5vVB1MqBuGf85chU (speaker notes on every slide)
+Results page: https://claude.ai/artifact/KrcKQH9aXgf71Y1jEHiY7s · Proposal: https://claude.ai/artifact/TLawsxfD8PqsviprLrZ3GL
+Share all three from each page's Share menu before the meeting.
+
+## Japanese lines (memorise these three)
+
+1. **Opening (slide 1):** 「本日は、部品をCADと照合するシステムをご紹介します。」
+   Honjitsu wa, buhin o CAD to shōgō suru shisutemu o goshōkai shimasu.
+2. **Core idea (slide 4):** 「実物の重さと輪郭を測り、CADと比べます。迷った場合は、人が確認します。」
+   Jitsubutsu no omosa to rinkaku o hakari, CAD to kurabemasu. Mayotta baai wa, hito ga kakunin shimasu.
+3. **Close (slide 14):** 「シミュレーションでは、間違った部品の合格はゼロでした。次は実物で検証します。ありがとうございました。」
+   Shimyurēshon de wa, machigatta buhin no gōkaku wa zero deshita. Tsugi wa jitsubutsu de kenshō shimasu. Arigatō gozaimashita.
+
+## Flow
+
+| # | Slide | Say (short) | Time |
+|---|---|---|---|
+| 1 | Cover | Japanese line 1. “A working system that checks every part against its CAD.” | 0:20 |
+| 2 | Your two questions | “Everything today answers your two questions; the second is the hard one.” | 0:30 |
+| 3 | Why it’s hard | Near-twins, high mix, new parts, shiny metal → need a reference every part has. | 0:40 |
+| 4 | Measure, compare with CAD | Japanese line 2. “CAD exists before the first part; photos don’t.” | 0:30 |
+| 5 | One station | Scale + LED panel + camera; weight and outline vs CAD, and vs every other CAD. | 0:50 |
+| 6 | What CAD gives | Weight, ways to lie down, outline in mm; no training. | 0:40 |
+| 7 | Four answers + **LIVE** | Run `cadcheck demo` (below). Walk through OK / STOP / STOP / HOLD. | 1:30 |
+| 8 | Results | 0 of 3,640 wrong accepted; 0 right stopped; 99.3%; 0.58 s. Say “simulation”. | 0:40 |
+| 9 | Honest limits | Blind hole, mirror, flange on edge → HOLD. Real photos next. | 0:40 |
+| 10 | Two plans | Respectful: both have strengths; score both on same parts; best = both. | 0:40 |
+| 11 | Cost | ≈ ¥50,000, local PC, no cloud. | 0:20 |
+| 12 | Plan | Lab next week → photo check → final test → live demo 6 Jan. | 0:30 |
+| 13 | What we need | CAD for test parts, mixed-up pairs, how much has CAD. | 0:30 |
+| 14 | Close | Japanese line 3. Questions. | 0:20 |
+
+## Live demo (slide 7)
+
+On the laptop, before the meeting (builds the cache, 35 s once):
+
+```
+git clone <private repo> && cd kimuraphase2
+python -m venv .venv && source .venv/bin/activate   # Windows: .venv\Scripts\activate
+pip install -e .
+cadcheck demo        # first run builds the CAD library cache (~35 s)
+```
+
+During the pitch (each check under 1 s):
+
+```
+cadcheck demo                                  # six showcase checks
+cadcheck demo --part SH-102 --sheet SH-101     # near-twin, step +3 mm → STOP
+cadcheck demo --part SH-101 --sheet SH-101     # right part → OK
+```
+
+Backup if the laptop fails: slide 7 pictures + the results page.
+
+## Likely questions
+
+| Question | Answer |
+|---|---|
+| Real photos? | Not yet; next week in the lab with real parts and their CAD. The simulation includes perspective, blur, noise, placement and scale errors. |
+| Parts without CAD? | They always go to HOLD; we will count how many. |
+| Why not only a camera / AI? | Too few photos per part to train; shiny metal; the CAD exists from day one. |
+| What about Fuke’s approach? | Strong where ours is weak (other sides). Score both on the same parts; combine. |
+| Cost / speed? | ≈ ¥50,000; under 1 s per part on one PC. |
+| Can it guarantee zero? | No one can prove zero; we report 0 of N with an upper bound (3/N), and unsure goes to a person. |

@@ -32,6 +32,11 @@ Start here in the next chat. Private repo: `ujjin0908-k/kimuraphase2` (team has 
 - shortcut: simulated photos are cleaner than real ones (no glare, burrs, oil edges); upgrade = Level B lab photos.
 - shortcut: no photo-vs-render check yet; blind holes and mirror parts go to HOLD.
 
+## Session 4b (26 Nov)
+- `cadcheck demo`: live showcase, < 1 s per check (library cached in out/library.pkl).
+- Pitch deck (14 slides, EN + JP subtitles, speaker notes): https://claude.ai/artifact/2S5gJZ5vVB1MqBuGf85chU
+- Script + 3 Japanese lines + Q&A: `docs/pitch-script.md`.
+
 ## Next
 1. Level B on lab PC (Mon–Tue): one real part + its CAD (STL), tablet backlight, ArUco marker 40 mm: `cadcheck check --cad X.stl --photo shot.png --marker-mm 40 --weight W --library cad/`.
 2. Prepare the Wednesday pitch (2–3 Japanese lines; show results page + live `cadcheck` run).
