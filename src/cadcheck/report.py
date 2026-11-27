@@ -88,7 +88,8 @@ def write(results_path: str, html_path: str, extra: list[str] | None = None):
 
 
 LABEL = {"clean": "Clean simulation", "realistic": "Realistic photos, lens not calibrated",
-         "realistic_calibrated": "Realistic photos, lens calibrated"}
+         "realistic_calibrated": "Realistic photos, lens calibrated",
+         "realistic_twoshot": "Realistic, lens calibrated, two photos (panel on − off)"}
 
 
 def _conditions(conds: list[dict]) -> str:
@@ -114,6 +115,25 @@ def _conditions(conds: list[dict]) -> str:
                 f'<b>Lens calibration</b> halves the outline error of passing parts (median {np.median(u):.2f} → {np.median(k):.2f} mm, 90th percentile '
                 f'{np.percentile(u, 90):.2f} → {np.percentile(k, 90):.2f} mm). At today’s limit the decisions are the same; the gain is margin for near-twins '
                 f'that differ by less than 1 mm.</p>')
+    if "realistic_twoshot" in by and "realistic_calibrated" in by:
+        def notwin_ok(c):
+            tw = {"FL-201", "FL-204", "BR-401", "BR-403", "FL-202", "FL-203", "BR-402"}
+            g = [t for t in c["trials"] if t["kind"] == "genuine" and t["true_part"] not in tw]
+            return 100 * sum(t["verdict"] == "OK" for t in g) / len(g)
+        c1, c2 = by["realistic_calibrated"], by["realistic_twoshot"]
+        g2 = [t["outline_mm"] for t in c2["trials"] if t["kind"] == "genuine"]
+        g1 = [t["outline_mm"] for t in c1["trials"] if t["kind"] == "genuine"]
+        note += (f'<p><b>Two photos remove the glare:</b> a second photo with the panel switched off holds only the room light; '
+                 f'subtracting it leaves the light that came through the panel, so reflections cancel. Right parts passed '
+                 f'(parts without a look-alike twin) rise from {notwin_ok(c1):.1f}% to {notwin_ok(c2):.1f}%, the worst right-part fit drops '
+                 f'from {max(g1):.1f} mm to {max(g2):.2f} mm, and the calibrated OK limit tightens from {c1["thresholds"]["outline_ok_mm"]:.1f} '
+                 f'to {c2["thresholds"]["outline_ok_mm"]:.1f} mm.</p>')
+    import os
+    if os.path.exists("out/scale.json"):
+        sc = json.load(open("out/scale.json"))
+        note += (f'<p><b>Speed with a big library:</b> the weight is checked first, and only CADs whose weight also fits are '
+                 f'outline-matched. With {sc["n_cads"]} CADs a check takes {sc["lazy_mean_s"]:.2f} s on average '
+                 f'(max {sc["lazy_max_s"]:.2f} s) instead of {sc["eager_mean_s"]:.1f} s when matching every CAD, with the same verdicts.</p>')
     return note + ('<div class="scroll"><table><thead><tr><th>Station</th><th class="r">Wrong accepted</th><th class="r">Right OK</th>'
             '<th class="r">Right HOLD</th><th class="r">Right STOP</th><th class="r">Right-part fit mm (median / 99%)</th>'
             '<th class="r">OK limit mm</th><th class="r">Photos unusable</th></tr></thead><tbody>' + "".join(rows) + "</tbody></table></div>")

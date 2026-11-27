@@ -68,7 +68,7 @@ pre { background: var(--paper); border: 1px solid var(--rule); padding: 12px; ov
     <div class="tile main"><b>$wrong_lib / $n_imp</b><span>wrong parts accepted (sheet says another part from the library). 95% upper bound ≈ $bound</span></div>
     <div class="tile"><b>$right_ok</b><span>right parts passed without a person ($g_ok of $g_n)</span></div>
     <div class="tile"><b>$held</b><span>right parts sent to a person (HOLD); $g_stop right parts stopped</span></div>
-    <div class="tile"><b>$secs s</b><span>per part, photo → decision against all $n_parts CAD (max $secs_max s, cloud CPU)</span></div>
+    <div class="tile"><b>$secs s</b><span>per part, photo → decision with $n_parts CADs in the library (max $secs_max s, cloud CPU)</span></div>
   </div>
   <p><b>Why right parts were held:</b> $hold_note</p>
   <p class="note">$n_shots fresh test shots ($n_parts parts × 20), run once after the thresholds were set on $n_cal separate calibration shots. Every shot is also checked as if the sheet named each of the other parts: those are the impostor trials.</p>
@@ -93,7 +93,7 @@ pre { background: var(--paper); border: 1px solid var(--rule); padding: 12px; ov
   <h2>Stress test: realistic photos</h2>
   <p>Real photos are messier than the clean simulation. The realistic station adds chamfered and rounded edges (0.5 mm), burrs, glare from room light on shiny tops, dust and oil on the panel, part-to-part size variation, JPEG compression, a paper marker in the picture that sets the mm scale, and a webcam-type lens that bends the image (k1 = −0.15). Each station sets its own limits on its calibration photos, then runs the test once.</p>
   $conditions
-  <p class="note">Lens calibration uses 12 photos of a printed checkerboard, as in the lab checklist. "Photos unusable" = no marker or no part found; in the lab that is a retake.</p>
+  <p class="note">Lens calibration uses 12 photos of a printed checkerboard, as in the lab checklist. Two photos: the tablet shows white, then black, without moving anything. "Photos unusable" = no marker or no part found; in the lab that is a retake.</p>
 </section>
 
 <section>

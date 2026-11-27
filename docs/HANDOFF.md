@@ -49,6 +49,12 @@ Start here in the next chat. Private repo: `ujjin0908-k/kimuraphase2` (team has 
 - Results (each station 280 right / 3,640 wrong trials): wrong accepted 0 / 0 / 0; right stopped 0 / 0 / 0; right OK 67.5% / 59.6% / 59.6%; no-twin parts 96.4% / 86.4% / 86.4%. Calibration: passing-part fit median 0.60 → 0.28 mm (decisions same at 1 mm limit). Glare = main new HOLD cause (28).
 - Results page v2, deck v7, proposal updated.
 
+## Session 5 (27 Nov): optimizations 1 + 2
+- Weight first (lazy outline fits in `gate.Evidence.fit`): a CAD whose weight doesn't fit is never outline-matched; verdicts identical (test). `cadcheck scale --n 200`: 214 CADs → 0.23 s per check (max 0.46) vs 8.6 s matching all.
+- Two photos (panel on − panel off, `measure.panel_light`): glare cancels. `realistic_twoshot`: 0/3,640 wrong, 0 right stopped, no-twin parts 94.3% (was 86.4%), worst right-part fit 0.63 mm (was 20), OK limit 0.4 mm (was 1.0), 0.54 s/part. `--photo-off` on check, `photo_off` column in session CSV; checklist updated (tablet white then black).
+- Clean rerun with weight-first: same verdicts, 0.41 s/part.
+- Results page v4, deck v8, proposal, pitch script updated.
+
 ## Next
 1. Level B on lab PC (Mon–Tue): follow `docs/levelB-checklist.md`.
 2. Prepare the Wednesday pitch (2–3 Japanese lines; show results page + live `cadcheck` run).
