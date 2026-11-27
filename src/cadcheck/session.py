@@ -1,7 +1,8 @@
 """Score a lab session of REAL photos (Level B).
 
 Folder layout (stays on the lab PC, never in the repo):
-  <session>/shots.csv     photo,sheet,weight_g,true_part     (true_part = what is really on the panel)
+  <session>/shots.csv     photo,sheet,weight_g,true_part[,photo_off]   (true_part = what is really on the panel;
+                          photo_off = same scene with the panel switched off, for glare removal)
   <session>/photos/...    backlight photos with the ArUco marker in view
   <cad-dir>/<part_no>.step|.stp|.stl                          one CAD per part number
   <cad-dir>/materials.csv part_no,material   (optional; default steel)
@@ -52,16 +53,25 @@ def load_library(cad_dir: str, cam_h: float, cache: str):
     return lib
 
 
-def measure_photo(path: str, marker_mm: float, camera: str | dict | None = None):
+def measure_photo(path: str, marker_mm: float, camera: str | dict | None = None, off_path: str | None = None):
+    """off_path: the same scene with the panel switched off (two-shot glare removal), optional."""
     gray = cv2.imread(path, cv2.IMREAD_GRAYSCALE)
     if gray is None:
         raise ValueError(f"cannot read {path}")
+    off = None
+    if off_path:
+        off = cv2.imread(off_path, cv2.IMREAD_GRAYSCALE)
+        if off is None or off.shape != gray.shape:
+            raise ValueError(f"cannot use panel-off photo {off_path}")
     if camera:
         from .calib import load, undistort
-        gray = undistort(gray, load(camera) if isinstance(camera, str) else camera)
+        cam = load(camera) if isinstance(camera, str) else camera
+        gray = undistort(gray, cam)
+        off = undistort(off, cam) if off is not None else None
+    from .measure import panel_light
     mk = find_marker(gray, marker_mm)
     ign = mk.ignore_mask(gray.shape)
-    o, mask = outline_from_image(gray, mk.mm_per_px, ignore=ign)
+    o, mask = outline_from_image(panel_light(gray, off) if off is not None else gray, mk.mm_per_px, ignore=ign)
     from scipy import ndimage
     if (ndimage.binary_dilation(mask, iterations=10) & ign).any():
         print(f"warning {os.path.basename(path)}: part is close to the marker; move the marker further away")
@@ -78,7 +88,8 @@ def run(session: str, cad_dir: str, marker_mm: float, cam_h: float, calibrate_n:
     shots = []
     for r in rows:
         try:
-            o, mk = measure_photo(os.path.join(session, r["photo"]), marker_mm, camera)
+            off = os.path.join(session, r["photo_off"]) if r.get("photo_off") else None
+            o, mk = measure_photo(os.path.join(session, r["photo"]), marker_mm, camera, off)
         except ValueError as e:
             print(f"skip {r['photo']}: {e}")
             continue
@@ -88,7 +99,7 @@ def run(session: str, cad_dir: str, marker_mm: float, cam_h: float, calibrate_n:
             print(f"warning {r['photo']}: camera not square to the panel (marker sides differ {mk.tilt:.1%})")
     th = Thresholds()
     if calibrate_n:
-        gen = [s["ev"].fits[s["row"]["true_part"]].score for s in shots[:calibrate_n] if s["row"]["true_part"] in s["ev"].fits]
+        gen = [s["ev"].fit(s["row"]["true_part"]).score for s in shots[:calibrate_n] if s["row"]["true_part"] in lib]
         if gen:
             th.outline_ok_mm = round(max(0.3, float(np.percentile(gen, 99)) * 1.25), 2)
         shots = shots[calibrate_n:]

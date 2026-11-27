@@ -31,10 +31,21 @@ class Thresholds:
 
 @dataclass
 class Evidence:
-    """Everything measured about one part on the station, scored against every CAD in the library."""
+    """What was measured about one part on the station. Outline fits against a CAD are worked out only
+    when a decision needs them (lazily) and cached: the expected CAD, plus CADs whose weight also fits.
+    A CAD whose weight does not fit can never be a rival, so it is never outline-matched. This keeps a
+    check fast however many CADs the library holds."""
     weight_g: float
     outline: Outline
     fits: dict[str, Match] = field(default_factory=dict)  # part_no -> best match over that CAD's poses
+    refs: dict | None = None                               # part_no -> CadRef, for lazy fits
+
+    def fit(self, pn: str) -> Match | None:
+        if pn not in self.fits:
+            if not self.refs or pn not in self.refs:
+                return None
+            self.fits[pn] = fit_one(self.outline, self.refs[pn])
+        return self.fits[pn]
 
 
 @dataclass
@@ -46,18 +57,25 @@ class Decision:
     rivals: list[str]
 
 
-def score_library(weight_g: float, outline: Outline, library: list[CadRef]) -> Evidence:
-    ev = Evidence(weight_g, outline)
-    for ref in library:
-        best = None
-        for pose in ref.poses:
-            m = outline_distance(outline, pose.outline)
-            if best is None or m.score < best[0].score:
-                best = (m, pose)
-        m, pose = best
-        if m.score < REFIT_BELOW_MM:  # only close candidates are worth the exact re-render
-            m = refit_in_place(ref, pose, m, outline)
-        ev.fits[ref.part_no] = m
+def fit_one(outline: Outline, ref: CadRef) -> Match:
+    best = None
+    for pose in ref.poses:
+        m = outline_distance(outline, pose.outline)
+        if best is None or m.score < best[0].score:
+            best = (m, pose)
+    m, pose = best
+    if m.score < REFIT_BELOW_MM:  # only close candidates are worth the exact re-render
+        m = refit_in_place(ref, pose, m, outline)
+    return m
+
+
+def score_library(weight_g: float, outline: Outline, library: list[CadRef], eager: bool = False) -> Evidence:
+    """eager=True outline-matches every CAD up front (the old behaviour: slow for a big library, used for
+    charts and the speed comparison). Default: lazy, only what a decision needs."""
+    ev = Evidence(weight_g, outline, refs={r.part_no: r for r in library})
+    if eager:
+        for r in library:
+            ev.fit(r.part_no)
     return ev
 
 
@@ -65,7 +83,7 @@ def decide(expected: str, ev: Evidence, library: dict[str, CadRef], th: Threshol
     ref = library[expected]
     tol = th.weight_tol(ref.weight_g)
     dw = ev.weight_g - ref.weight_g
-    fit = ev.fits.get(expected)
+    fit = ev.fit(expected)
     d = fit.score if fit else FAR_MM
     d_outer = fit.outer if fit else FAR_MM
     reasons = []
@@ -85,9 +103,12 @@ def decide(expected: str, ev: Evidence, library: dict[str, CadRef], th: Threshol
     o_ok = d <= th.outline_ok_mm
     rivals = []
     for pn, other in library.items():
-        if pn == expected or pn not in ev.fits:
+        if pn == expected:
             continue
-        if abs(ev.weight_g - other.weight_g) <= th.weight_tol(other.weight_g) and ev.fits[pn].score <= th.outline_ok_mm + th.rival_margin_mm:
+        if abs(ev.weight_g - other.weight_g) > th.weight_tol(other.weight_g):
+            continue  # weight first: never outline-match a CAD whose weight does not fit
+        f = ev.fit(pn)
+        if f is not None and f.score <= th.outline_ok_mm + th.rival_margin_mm:
             rivals.append(pn)
     if not w_ok:
         reasons.append(f"weight off by {dw:+.1f} g (tolerance ±{tol:.1f} g)")

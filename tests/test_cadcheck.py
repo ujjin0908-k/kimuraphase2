@@ -98,3 +98,31 @@ def test_odd_holes_alone_hold_not_stop():
     o = Outline.from_mask(np.ones((5, 5), bool), GRID_MM)
     ev = Evidence(lib["B1"].weight_g, o, {"B1": Match(3.0, 0, False, 3.0, 0.2), "B2": Match(4.0, 0, False, 4.0, 4.0)})
     assert decide("B1", ev, lib, th).verdict == "HOLD"
+
+
+def test_weight_first_gives_same_verdicts_as_matching_everything():
+    from cadcheck.gate import score_library
+    lib = _lib()
+    b3 = build("B3", bracket([(-25, -10, 4), (25, -10, 4)]), "aluminium", cam_h=None)  # same shape, 1/3 weight
+    lib["B3"] = b3
+    o = lying_outline(bracket([(-25, -10, 4), (25, -10, 4)]))
+    th = Thresholds()
+    for claim in lib:
+        lazy = score_library(lib["B1"].weight_g, o, list(lib.values()))
+        eager = score_library(lib["B1"].weight_g, o, list(lib.values()), eager=True)
+        assert decide(claim, lazy, lib, th).verdict == decide(claim, eager, lib, th).verdict
+    lazy = score_library(lib["B1"].weight_g, o, list(lib.values()))
+    decide("B1", lazy, lib, th)
+    assert "B3" not in lazy.fits  # weight does not fit: never outline-matched
+
+
+def test_panel_off_photo_cancels_glare():
+    from cadcheck.measure import panel_light, part_mask
+    on = np.full((300, 400), 225, np.uint8)
+    on[100:200, 150:250] = 30
+    on[130:150, 180:230] = 255          # saturated glare on the part's top: looks like a hole
+    off = np.full((300, 400), 35, np.uint8)
+    off[100:200, 150:250] = 30
+    off[130:150, 180:230] = 255         # same glare with the panel off
+    assert (part_mask(on) [130:150, 180:230]).mean() < 0.5      # one photo: glare reads as a hole
+    assert (part_mask(panel_light(on, off))[130:150, 180:230]).all()  # difference: part is whole

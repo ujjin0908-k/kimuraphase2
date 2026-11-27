@@ -18,7 +18,7 @@ from .cad import CadRef, build
 from .catalog import PartSpec, library
 from .gate import Evidence, Thresholds, decide, score_library
 from .calib import undistort
-from .measure import find_marker, outline_from_image
+from .measure import find_marker, outline_from_image, panel_light
 from .station import StationConfig, shoot
 
 
@@ -43,11 +43,14 @@ def build_library(specs: list[PartSpec], cam_h: float) -> dict[str, CadRef]:
 def measure_shot(s, cfg: StationConfig, cam: dict | None):
     """Station photo -> outline, the same way a real photo is measured."""
     img = s.image
+    off = s.image_off
     if cam is not None:
         img = undistort(img, cam)
+        off = undistort(off, cam) if off is not None else None
+    part_img = panel_light(img, off) if off is not None else img  # glare cancels in the difference
     if cfg.marker_mm:
-        mk = find_marker(img, cfg.marker_mm)
-        o, _ = outline_from_image(img, mk.mm_per_px, ignore=mk.ignore_mask(img.shape))
+        mk = find_marker(img, cfg.marker_mm)  # the marker is read on the panel-on photo
+        o, _ = outline_from_image(part_img, mk.mm_per_px, ignore=mk.ignore_mask(img.shape))
         return o
     o, _ = outline_from_image(img, s.mm_per_px_est)
     return o
@@ -68,7 +71,8 @@ def collect(refs: dict[str, CadRef], n_per_part: int, cfg: StationConfig, seed: 
                 shots.append((s, None))
                 continue
             ev = score_library(s.weight_g, o, list(refs.values()))
-            s.seconds = time.perf_counter() - t  # photo -> scores against the whole library
+            decide(s.true_part, ev, refs, Thresholds())  # the real path: the sheet names this part
+            s.seconds = time.perf_counter() - t  # photo -> decision (outline fits only where needed)
             shots.append((s, ev))
     return shots
 
@@ -88,7 +92,8 @@ def run_trials(shots, refs, specs, th: Thresholds, split: str) -> list[Trial]:
             settings = ["library"] if kind == "genuine" else ["library", "unknown"]
             for setting in settings:
                 lib = refs if setting == "library" else {k: v for k, v in refs.items() if k != p}
-                d = decide(q, Evidence(ev.weight_g, ev.outline, {k: v for k, v in ev.fits.items() if k in lib}), lib, th)
+                sub = Evidence(ev.weight_g, ev.outline, ev.fits, {k: v for k, v in ev.refs.items() if k in lib})
+                d = decide(q, sub, lib, th)
                 out.append(Trial(split, p, q, kind, setting, kind == "impostor" and is_twin(specs, p, q),
                                  d.verdict, d.weight_dev_g, d.outline_mm, d.reasons))
     return out
@@ -98,7 +103,7 @@ def calibrate(shots, refs, specs) -> Thresholds:
     """Outline limit from genuine fits (99th percentile x 1.25), then widen the rival margin / lower the
     limit until no impostor is accepted on the calibration shots. Calibrated on the normal setting
     (the wrong part's CAD is in the library); the 'unknown' setting is a stress test, reported as is."""
-    gen = np.array([ev.fits[s.true_part].score for s, ev in shots if ev is not None])
+    gen = np.array([ev.fit(s.true_part).score for s, ev in shots if ev is not None])
     # typical fits set the limit; a few broken photos (glare, dust) must not drag it up: they go to HOLD
     ok = float(np.clip(max(np.percentile(gen, 90) * 1.25, np.median(gen) * 2.0), 0.3, 1.0))
     th = Thresholds(outline_ok_mm=round(ok, 2))
@@ -135,6 +140,7 @@ CONDITIONS = {
     "clean": dict(),
     "realistic": dict(realistic=True, k1=-0.15, marker_mm=40.0, size_px=(1600, 2400)),
     "realistic_calibrated": dict(realistic=True, k1=-0.15, marker_mm=40.0, size_px=(1600, 2400)),
+    "realistic_twoshot": dict(realistic=True, k1=-0.15, marker_mm=40.0, size_px=(1600, 2400), two_shot=True),
 }
 
 
@@ -146,7 +152,7 @@ def main(n_cal: int = 12, n_test: int = 20, cam_h: float = 500.0, out_json: str 
     refs = refs or build_library(specs_l, cam_h)
     cfg = StationConfig(cam_h=cam_h, **CONDITIONS[condition])
     cam = None
-    if condition == "realistic_calibrated":
+    if condition in ("realistic_calibrated", "realistic_twoshot"):
         cam = calibrated_camera(cfg)
     cal = collect(refs, n_cal, cfg, seed=11, cam=cam)
     th = calibrate(cal, refs, specs)

@@ -52,6 +52,13 @@ def part_mask(gray: np.ndarray, ignore: np.ndarray | None = None) -> np.ndarray:
     return part
 
 
+def panel_light(on: np.ndarray, off: np.ndarray) -> np.ndarray:
+    """Two photos of the same scene, panel on and panel off: their difference is the light that came
+    through from the panel only. Room-light reflections (glare) are in both photos and cancel out."""
+    d = on.astype(np.int16) - off.astype(np.int16)
+    return np.clip(d, 0, 255).astype(np.uint8)
+
+
 def outline_from_image(gray: np.ndarray, mm_per_px: float, ignore: np.ndarray | None = None) -> tuple[Outline, np.ndarray]:
     m = part_mask(gray, ignore)
     ys, xs = np.nonzero(m)

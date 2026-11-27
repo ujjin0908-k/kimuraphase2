@@ -38,6 +38,8 @@ class StationConfig:
     jpeg_quality: int = 85
     k1: float = 0.0                 # lens barrel distortion (OpenCV k1); -0.15 ~ a USB webcam lens
     marker_mm: float | None = None  # paper ArUco marker on the panel (then mm/px is measured from it)
+    two_shot: bool = False          # also take a photo with the panel OFF (room light only), for glare removal
+    ambient_grey: float = 35.0      # panel-off brightness of the dark panel under room light
 
 
 @dataclass
@@ -49,6 +51,7 @@ class Shot:
     pose_index: int
     angle_deg: float
     offset_mm: tuple[float, float]
+    image_off: np.ndarray | None = None  # same scene, panel off (two-shot glare removal)
 
 
 def shoot(ref: CadRef, cfg: StationConfig, rng: np.random.Generator) -> Shot:
@@ -60,9 +63,9 @@ def shoot(ref: CadRef, cfg: StationConfig, rng: np.random.Generator) -> Shot:
     size = 1 + rng.normal(0, cfg.tol_sd) if cfg.realistic else 1.0  # this part is a little bigger/smaller
     for _ in range(50):  # the worker keeps the part off the marker (lab checklist)
         ang = float(rng.uniform(0, 360))
-        off = rng.normal(0, cfg.place_sd_mm, 2)
+        off_xy = rng.normal(0, cfg.place_sd_mm, 2)
         rot = trimesh.transformations.rotation_matrix(np.deg2rad(ang), [0, 0, 1])
-        rot[:2, 3] = off
+        rot[:2, 3] = off_xy
         v = trimesh.transform_points(ref.mesh.vertices, rot @ ts[k]) * size
         mask = rasterize(project(v, cfg.cam_h), ref.mesh.faces, cfg.mm_per_px, origin, (h, w))
         if not cfg.marker_mm or not mask[_marker_box(cfg, margin_mm=10)].any():
@@ -73,10 +76,29 @@ def shoot(ref: CadRef, cfg: StationConfig, rng: np.random.Generator) -> Shot:
     yy, xx = np.mgrid[0:h, 0:w]
     panel = 225 - 20 * (((xx - w / 2) / w) ** 2 + ((yy - h / 2) / h) ** 2)
     img = np.where(mask, 30.0, panel)
+    glare = None
     if cfg.realistic:
-        img = _real_panel_and_glare(img, mask, panel, cfg, rng)
+        img, glare = _real_panel_and_glare(img, mask, panel, cfg, rng)
     if cfg.marker_mm:
         img = _paper_marker(img, cfg)
+    img = _camera(img, cfg, rng)
+    img_off = None
+    if cfg.two_shot:
+        # panel off: only room light. The part and its glare look the same; the panel is dark.
+        off = np.where(mask, 30.0, cfg.ambient_grey)
+        if glare is not None:
+            off = off + glare
+        if cfg.marker_mm:
+            off = _paper_marker(off, cfg, paper=110.0, ink=15.0)
+        img_off = _camera(off, cfg, rng)
+    true_w = ref.mesh.volume / 1000 * DENSITY[ref.material] * (1 + rng.normal(0, cfg.density_sd))
+    weight = true_w + rng.uniform(0, cfg.oil_g_max) + rng.normal(0, cfg.scale_sd_g)
+    mmpp = cfg.mm_per_px * (1 + rng.normal(0, cfg.scale_err_sd)) if not cfg.marker_mm else float("nan")
+    return Shot(img, float(mmpp), float(weight), ref.part_no, k, ang, (float(off_xy[0]), float(off_xy[1])), img_off)
+
+
+def _camera(img, cfg: StationConfig, rng):
+    """Lens blur, sensor noise, lens distortion, JPEG: what the camera does to the scene."""
     img = cv2.GaussianBlur(img, (0, 0), cfg.blur_px)
     img = img + rng.normal(0, cfg.noise_grey, img.shape)
     img = np.clip(img, 0, 255).astype(np.uint8)
@@ -87,10 +109,7 @@ def shoot(ref: CadRef, cfg: StationConfig, rng: np.random.Generator) -> Shot:
     if cfg.realistic and cfg.jpeg_quality:
         ok, buf = cv2.imencode(".jpg", img, [cv2.IMWRITE_JPEG_QUALITY, cfg.jpeg_quality])
         img = cv2.imdecode(buf, cv2.IMREAD_GRAYSCALE)
-    true_w = ref.mesh.volume / 1000 * DENSITY[ref.material] * (1 + rng.normal(0, cfg.density_sd))
-    weight = true_w + rng.uniform(0, cfg.oil_g_max) + rng.normal(0, cfg.scale_sd_g)
-    mmpp = cfg.mm_per_px * (1 + rng.normal(0, cfg.scale_err_sd)) if not cfg.marker_mm else float("nan")
-    return Shot(img, float(mmpp), float(weight), ref.part_no, k, ang, (float(off[0]), float(off[1])))
+    return img
 
 
 def camera_matrix(cfg: StationConfig):
@@ -119,13 +138,15 @@ def _real_panel_and_glare(img, mask, panel, cfg: StationConfig, rng):
     h, w = img.shape
     out = img.copy()
     ys, xs = np.nonzero(mask)
+    glare = np.zeros_like(out)
     for _ in range(cfg.glare):  # room light reflected off the part's top face
         i = rng.integers(len(ys))
         g = np.zeros_like(out)
         cv2.ellipse(g, (int(xs[i]), int(ys[i])), (int(rng.integers(20, 120)), int(rng.integers(5, 30))),
                     float(rng.uniform(0, 180)), 0, 360, float(rng.uniform(60, 130)), -1)
         g = cv2.GaussianBlur(g, (0, 0), 6)
-        out = np.where(mask, out + g, out)
+        glare = glare + np.where(mask, g, 0)
+    out = out + glare
     for _ in range(cfg.dust):  # dust on the panel
         cv2.circle(out, (int(rng.integers(w)), int(rng.integers(h))), int(rng.integers(1, 4)), float(rng.uniform(40, 150)), -1)
     for _ in range(cfg.oil_spots):  # faint oil smear: slightly darker panel
@@ -134,7 +155,7 @@ def _real_panel_and_glare(img, mask, panel, cfg: StationConfig, rng):
                     float(rng.uniform(0, 180)), 0, 360, float(rng.uniform(15, 35)), -1)
         g = cv2.GaussianBlur(g, (0, 0), 15)
         out = np.where(mask, out, out - g)
-    return out
+    return out, glare
 
 
 def _marker_box(cfg: StationConfig, margin_mm: float = 0.0):
@@ -145,15 +166,16 @@ def _marker_box(cfg: StationConfig, margin_mm: float = 0.0):
     return slice(max(0, y0 - m), y0 + side + m), slice(max(0, x0 - m), x0 + side + m)
 
 
-def _paper_marker(img, cfg: StationConfig):
-    """Paper ArUco marker at the left edge, middle height (where the lab checklist puts it)."""
+def _paper_marker(img, cfg: StationConfig, paper: float = 190.0, ink: float = 20.0):
+    """Paper ArUco marker at the left edge, middle height (where the lab checklist puts it).
+    paper/ink = how bright paper and print look (backlit: 190/20; panel off, room light: 110/15)."""
     side = int(round(cfg.marker_mm / cfg.mm_per_px))
     b = int(round(4 / cfg.mm_per_px))
     mk = cv2.aruco.generateImageMarker(cv2.aruco.getPredefinedDictionary(cv2.aruco.DICT_4X4_50), 0, side)
-    paper = np.full((side + 2 * b, side + 2 * b), 190.0)
-    paper[b:b + side, b:b + side] = np.where(mk > 0, 190.0, 20.0)
-    y0 = (img.shape[0] - paper.shape[0]) // 2
+    sheet = np.full((side + 2 * b, side + 2 * b), paper)
+    sheet[b:b + side, b:b + side] = np.where(mk > 0, paper, ink)
+    y0 = (img.shape[0] - sheet.shape[0]) // 2
     x0 = int(round(8 / cfg.mm_per_px))
     out = img.copy()
-    out[y0:y0 + paper.shape[0], x0:x0 + paper.shape[1]] = paper
+    out[y0:y0 + sheet.shape[0], x0:x0 + sheet.shape[1]] = sheet
     return out

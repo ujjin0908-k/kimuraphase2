@@ -22,7 +22,7 @@ def main(argv=None):
     sub = ap.add_subparsers(dest="cmd", required=True)
     b = sub.add_parser("bench"); b.add_argument("--cal", type=int, default=12); b.add_argument("--test", type=int, default=20)
     b.add_argument("--out", default="out/results.json")
-    b.add_argument("--condition", default="clean", choices=["clean", "realistic", "realistic_calibrated"],
+    b.add_argument("--condition", default="clean", choices=["clean", "realistic", "realistic_calibrated", "realistic_twoshot"],
                    help="clean simulation, or realistic photos (glare, burrs, chamfers, dust, oil, JPEG, paper marker, "
                         "lens distortion) without / with checkerboard lens calibration")
     dm = sub.add_parser("demo", help="live demo on the simulated station")
@@ -43,6 +43,8 @@ def main(argv=None):
                     help="camera lens to panel surface, mm (measure with a tape)")
     se.add_argument("--calibrate", type=int, default=0, help="use the first N shots (right parts) to set the outline limit")
     se.add_argument("--camera", help="camera.json from 'cadcheck calib' (lens distortion correction)")
+    sc = sub.add_parser("scale", help="time a check against a large random CAD library (weight-first vs all)")
+    sc.add_argument("--n", type=int, default=200); sc.add_argument("--out", default="out/scale.json")
     r = sub.add_parser("report"); r.add_argument("results"); r.add_argument("html")
     r.add_argument("--extra", nargs="*", default=[], help="more results files (other station conditions) to compare")
     c = sub.add_parser("check")
@@ -54,6 +56,7 @@ def main(argv=None):
     c.add_argument("--cam-h", type=float, required=True, help="camera lens to panel surface, mm")
     c.add_argument("--picture", help="save the overlay picture here (PNG)")
     c.add_argument("--camera", help="camera.json from 'cadcheck calib' (lens distortion correction)")
+    c.add_argument("--photo-off", help="same scene with the panel switched off: removes glare")
     a = ap.parse_args(argv)
 
     if a.cmd == "bench":
@@ -84,6 +87,9 @@ def main(argv=None):
     elif a.cmd == "session":
         from .session import run
         run(a.folder, a.cad_dir, a.marker_mm, a.cam_h, a.calibrate, camera=a.camera)
+    elif a.cmd == "scale":
+        from .scale import main as scale
+        scale(a.n, out=a.out)
     elif a.cmd == "report":
         from .report import write
         write(a.results, a.html, a.extra)
@@ -94,7 +100,7 @@ def main(argv=None):
         from .load import load_cad
         from .match import outline_distance
         from .session import CAD_EXT, measure_photo
-        o, mk = measure_photo(a.photo, a.marker_mm, a.camera)
+        o, mk = measure_photo(a.photo, a.marker_mm, a.camera, a.photo_off)
         if mk.tilt > 0.02:
             print(f"warning: camera not square to the panel (marker sides differ {mk.tilt:.1%})")
         expected = os.path.splitext(os.path.basename(a.cad))[0]

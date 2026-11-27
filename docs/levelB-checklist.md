@@ -10,7 +10,7 @@ Time: about 2 h 15 min (30 min setup, 10 min lens calibration, 60 min photos, 30
 
 - [ ] Print `docs/marker_40mm.pdf` at **100% / actual size**, not "fit to page". Measure the 100 mm ruler: it must read 100 mm (±0.5). Cut along the grey line. Print 2 copies.
 - [ ] Print `docs/checkerboard_15mm.pdf` at 100%. Check one square is 15 mm. Tape it **flat** onto stiff card (a bent board spoils the calibration).
-- [ ] Charge a tablet (10 inch or larger). Find a plain white full-screen image or page. Turn off auto-lock and auto-brightness, and set brightness to maximum.
+- [ ] Charge a tablet (10 inch or larger). Find a plain white full-screen image and a plain black one (switch between them without moving the tablet). Turn off auto-lock and auto-brightness, and set brightness to maximum.
 - [ ] Bring a tape measure, a little masking tape, and a scale with 0.1 g steps (a kitchen scale is fine for now).
 - [ ] On the lab PC: `git pull`, then `python -m venv .venv`, `.venv\Scripts\activate`, `pip install -e .`, `cadcheck demo` (should print 6 lines, under 1 s each).
 
@@ -52,7 +52,7 @@ Time: about 2 h 15 min (30 min setup, 10 min lens calibration, 60 min photos, 30
 
 - [ ] Photo of one part in the middle, then:
   ```
-  cadcheck check --cad D:\kimura\levelB\cad\<part>.step --photo shot1.jpg --marker-mm 40 --weight <g> --cam-h <mm> --library D:\kimura\levelB\cad --camera D:\kimura\levelB\camera.json --picture check1.png
+  cadcheck check --cad D:\kimura\levelB\cad\<part>.step --photo shot1.jpg --marker-mm 40 --weight <g> --cam-h <mm> --library D:\kimura\levelB\cad --camera D:\kimura\levelB\camera.json --photo-off shot1_off.jpg --picture check1.png
   ```
 - [ ] Look at `check1.png`: dark = measured shadow, blue = CAD edge agrees, red = more than 1 mm off.
 - [ ] Warnings to act on:
@@ -69,10 +69,11 @@ Folder `D:\kimura\levelB\session1\photos\`. For each part, about 10 photos:
 - [ ] 2 photos first, for calibration (`--calibrate` uses the first rows of the CSV, so put 1–2 per part at the top).
 - [ ] Then 8 photos: turn the part to a new angle each time, flip it over if it can lie on both faces, place it up to 1 cm off centre, lay it down the way a worker would.
 - [ ] Never put a hand in the picture. Keep the part off the marker.
+- [ ] **Two photos per placement:** one with the white screen, then (without touching anything) one with the tablet showing a **black** screen. Name them `001.jpg` and `001_off.jpg`. The difference removes reflections of room light, the main cause of false "holes" in the simulation. Keep camera exposure fixed between the two.
 - [ ] Fill in `D:\kimura\levelB\session1\shots.csv` as you go:
   ```
-  photo,sheet,weight_g,true_part
-  photos/001.jpg,ABC-123,401.3,ABC-123
+  photo,sheet,weight_g,true_part,photo_off
+  photos/001.jpg,ABC-123,401.3,ABC-123,photos/001_off.jpg
   ```
   `sheet` = the part the sheet would name, `true_part` = what is really on the panel; for normal photos they are the same. Wrong-part trials (every other CAD) are generated automatically.
 
