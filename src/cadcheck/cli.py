@@ -2,6 +2,7 @@
 
   cadcheck bench  [--cal 12 --test 20]          simulated benchmark -> out/results.json
   cadcheck demo [--part SH-102 --sheet SH-101] [--pictures out/demo]   live demo, < 1 s per check
+  cadcheck station [--sim realistic|clean] | [--cad-dir cad/ --cam-h 500 --camera camera.json]   worker screen
   cadcheck report out/results.json out/report.html
   cadcheck marker [--mm 40]                       printable ArUco marker sheet (A4, print at 100%)
   cadcheck check  --cad part.step --photo shot.jpg --marker-mm 40 --weight 412.3 --cam-h 500 [--library dir --picture out.png]
@@ -43,6 +44,13 @@ def main(argv=None):
                     help="camera lens to panel surface, mm (measure with a tape)")
     se.add_argument("--calibrate", type=int, default=0, help="use the first N shots (right parts) to set the outline limit")
     se.add_argument("--camera", help="camera.json from 'cadcheck calib' (lens distortion correction)")
+    st = sub.add_parser("station", help="worker screen (local web app) at http://localhost:8765")
+    st.add_argument("--sim", default="realistic", choices=["realistic", "clean"], help="simulated station (default)")
+    st.add_argument("--cad-dir", help="real station: folder of CAD files (part_no.step/.stl)")
+    st.add_argument("--cam-h", type=float, default=500.0); st.add_argument("--camera"); st.add_argument("--marker-mm", type=float, default=40.0)
+    st.add_argument("--port", type=int, default=8765)
+    st.add_argument("--random", action="store_true", help="simulation: a fresh random photo every check (default: repeatable demo)")
+    st.add_argument("--seed", type=int, default=None, help="simulation: demo seed (default: the rehearsed one)")
     sc = sub.add_parser("scale", help="time a check against a large random CAD library (weight-first vs all)")
     sc.add_argument("--n", type=int, default=200); sc.add_argument("--out", default="out/scale.json")
     r = sub.add_parser("report"); r.add_argument("results"); r.add_argument("html")
@@ -87,6 +95,11 @@ def main(argv=None):
     elif a.cmd == "session":
         from .session import run
         run(a.folder, a.cad_dir, a.marker_mm, a.cam_h, a.calibrate, camera=a.camera)
+    elif a.cmd == "station":
+        from .station_app import Station, serve
+        from .station_app import DEMO_SEED
+        seed = None if a.random else (a.seed if a.seed is not None else DEMO_SEED)
+        serve(Station(a.sim, a.cad_dir, a.cam_h, a.camera, a.marker_mm, seed), a.port)
     elif a.cmd == "scale":
         from .scale import main as scale
         scale(a.n, out=a.out)

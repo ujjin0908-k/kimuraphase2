@@ -55,8 +55,13 @@ Start here in the next chat. Private repo: `ujjin0908-k/kimuraphase2` (team has 
 - Clean rerun with weight-first: same verdicts, 0.41 s/part.
 - Results page v4, deck v8, proposal, pitch script updated.
 
+## Session 6 (27 Nov): worker screen
+- `cadcheck station`: local web app (http://localhost:8765, stdlib server, `station_app.py` + `station_ui.html`). Sheet card (part no., material, sample order/qty), expected-from-CAD tiles, camera view with Compare/Photo/CAD tabs, big OK/HOLD/STOP (EN + JP) with instruction, checks with gauges (weight vs tolerance, outline vs limit, look-alikes), plain-language reasons (EN + JP), HOLD buttons log the person's decision to out/station/decisions.csv, session counts + history.
+- Simulation (default realistic two-shot) is repeatable: n-th check of a (sheet, part) pair → same photo (seed 1; most seeds give the same showcase verdicts). `--random` for fresh photos. Real mode: `--cad-dir --cam-h --camera`, upload photo + panel-off photo + weight.
+- shortcut: real mode takes uploaded files, not a live camera feed; add camera capture for the 6 Jan live demo.
+
 ## Next
-1. Level B on lab PC (Mon–Tue): follow `docs/levelB-checklist.md`.
+1. Level B on lab PC (Mon–Tue): follow `docs/levelB-checklist.md`; try the worker screen in real mode with the lab photos.
 2. Prepare the Wednesday pitch (2–3 Japanese lines; show results page + live `cadcheck` run).
 3. Ask Prof. for scale + backlight; Kimura questions (CAD count/format, CAD for lab parts).
 

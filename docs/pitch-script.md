@@ -32,7 +32,28 @@ Share all three from each page's Share menu before the meeting.
 | 13 | What we need | CAD for test parts, mixed-up pairs, how much has CAD. | 0:30 |
 | 14 | Close | Japanese line 3. Questions. | 0:20 |
 
-## Live demo (slide 7)
+## Live demo (slide 7): the worker screen
+
+Start it before the meeting, open http://localhost:8765 in a full-screen browser (F11):
+
+```
+cadcheck station          # simulated station, realistic photos, two-photo glare removal, repeatable
+```
+
+Show these, in order (each answer appears in under a second; the first press of each pair is always the same photo):
+
+| Sheet says | Put on the station | Screen shows | Say |
+|---|---|---|---|
+| SH-101 | SH-101 | **OK** | Right part: weight and outline match, no look-alike. |
+| SH-101 | SH-102 | **STOP** | Step 3 mm longer: red edge, and weight +10 g. |
+| SH-101 | SH-101A | **STOP** | Same shape, aluminium: the scale catches it. |
+| BR-401 | BR-403 | **HOLD** | Mirror image: two CADs fit, so a person decides. Press “Right part” or “Wrong part”: it is logged. |
+| FL-201 | FL-201 | **HOLD** | Honest limit: its twin FL-204 differs only by a blind hole. |
+
+Tabs above the picture: Compare (shadow + CAD edge), Photo (what the camera took), CAD (expected shadow).
+`cadcheck station --random` gives a fresh random photo each time, if someone asks “is it rehearsed?”.
+
+### Terminal fallback
 
 On the laptop, before the meeting (builds the cache, 35 s once):
 
