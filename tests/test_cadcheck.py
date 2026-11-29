@@ -126,3 +126,13 @@ def test_panel_off_photo_cancels_glare():
     off[130:150, 180:230] = 255         # same glare with the panel off
     assert (part_mask(on) [130:150, 180:230]).mean() < 0.5      # one photo: glare reads as a hole
     assert (part_mask(panel_light(on, off))[130:150, 180:230]).all()  # difference: part is whole
+
+
+def test_riskmap_rules_match_the_station():
+    from cadcheck.riskmap import classify
+    th = Thresholds(outline_ok_mm=0.4)
+    assert classify(300.0, 2.6, 0.0, th)[0] == "STOP"     # aluminium copy: weight far off
+    assert classify(9.2, 2.6, 3.0, th)[0] == "STOP"       # step 3 mm longer: outline and weight
+    assert classify(0.0, 2.1, 4.3, th)[0] == "HOLD"       # hole moved, same weight: one check only
+    assert classify(-2.2, 4.7, 0.0, th)[0] == "HOLD"      # blind hole: neither
+    assert classify(-4.4, 2.6, 0.0, th)[0] == "HOLD"      # cross-hole: weight only, not far
