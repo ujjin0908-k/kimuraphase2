@@ -60,6 +60,11 @@ Start here in the next chat. Private repo: `ujjin0908-k/kimuraphase2` (team has 
 - Simulation (default realistic two-shot) is repeatable: n-th check of a (sheet, part) pair → same photo (seed 1; most seeds give the same showcase verdicts). `--random` for fresh photos. Real mode: `--cad-dir --cam-h --camera`, upload photo + panel-off photo + weight.
 - Live camera (29 Nov): `--camera-index 0 --lan`: USB camera (focus/exposure locked, newest frame), tablet as backlight at /panel switched white/black automatically for the two photos, optional A&D scale over serial (`--scale-port`). `--camera-index fake` = test camera for the full flow without hardware. Untested on a real camera until the lab (settle time, exposure lock vary by camera).
 
+## Comparison vs overlap ranking (29 Nov, `cadcheck compare`, same 672 clean simulated photos)
+- Overlap (reimplemented from Fuke's description: 300 hemisphere views/part, size ignored, ±25% size filter, '?' if gap < 0.01): 1 photo: 79/8,736 wrong accepted, 12% of photos confidently wrong (mirror brackets, hole moved 5 mm, bore +1 mm), 20% right accepted, 68% '?'. 24-frame average: 0/364 wrong, 21% right accepted, 79% '?'.
+- CAD check, 1 photo: 0/8,736 wrong accepted, 66% right accepted (rest HOLD).
+- Caveat: his real system uses hand-rotated video (more views); small 24-frame sample (28 groups).
+
 ## Next
 1. Level B on lab PC (Mon–Tue): follow `docs/levelB-checklist.md`; try the worker screen in real mode with the lab photos.
 2. Prepare the Wednesday pitch (2–3 Japanese lines; show results page + live `cadcheck` run).
