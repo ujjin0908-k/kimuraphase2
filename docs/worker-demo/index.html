@@ -1,0 +1,357 @@
+<title>Worker Screen Demo</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500&family=Noto+Sans+JP:wght@400;500;700&display=swap">
+<style>
+/* Worker screen for a packing station. Read from 1–2 m away: one verdict, big; numbers behind it, small.
+   Three columns: the sheet (what should be here) · the camera (what is here) · the verdict (what to do). */
+:root {
+  --bg: #EEF2F6; --panel: #FBFCFD; --ink: #16202B; --soft: #556372; --faint: #8A97A6; --rule: #D5DDE6;
+  --accent: #2550D0; --accent-lt: #E3EAFB;
+  --ok: #0F7A52; --ok-bg: #E3F3EB; --hold: #A0620B; --hold-bg: #FBF0DA; --stop: #B8321E; --stop-bg: #FBE4DF;
+  --display: "Space Grotesk", "Segoe UI", system-ui, sans-serif;
+  --body: "Inter", "Segoe UI", system-ui, sans-serif;
+  --jp: "Noto Sans JP", "Yu Gothic UI", "Meiryo", sans-serif;
+  --mono: "JetBrains Mono", "Consolas", ui-monospace, monospace;
+  color-scheme: light;
+}
+* { box-sizing: border-box; }
+.field select#scenario { min-width: min(520px, 100%); }
+.controls .hint { margin-left: 0; flex-basis: 100%; }
+[hidden] { display: none !important; }
+html, body { margin: 0; }
+body { background: var(--bg); color: var(--ink); font: 15px/1.45 var(--body); display: grid; grid-template-rows: auto auto 1fr auto; min-height: 100vh; }
+button, select, input { font: inherit; }
+.jp { font-family: var(--jp); }
+.num { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+.label { font: 600 11.5px/1.2 var(--body); letter-spacing: .1em; text-transform: uppercase; color: var(--soft); }
+.label .jp { letter-spacing: 0; text-transform: none; font-weight: 500; margin-left: 6px; }
+
+/* top bar */
+.bar { display: flex; align-items: center; gap: 18px; padding: 12px 24px; background: var(--ink); color: #E9EEF4; }
+.brand { font: 700 20px/1 var(--display); letter-spacing: .01em; }
+.brand .jp { font: 500 15px var(--jp); color: #AFC0D2; margin-left: 10px; }
+.bar .sep { width: 1px; height: 22px; background: #3A4757; }
+.bar .where { color: #C3D0DD; }
+.badge { font: 600 11px var(--body); letter-spacing: .12em; text-transform: uppercase; padding: 4px 9px; border: 1px solid #E3A54A; color: #F2C27A; border-radius: 4px; }
+.badge.live { border-color: #4CC38A; color: #7FDCAE; }
+.bar .grow { flex: 1; }
+.clock { font: 500 18px var(--mono); color: #E9EEF4; }
+
+/* input row */
+.controls { display: flex; flex-wrap: wrap; align-items: end; gap: 16px; padding: 14px 24px; background: var(--panel); border-bottom: 1px solid var(--rule); }
+.field { display: grid; gap: 5px; }
+.field select, .field input { height: 42px; border: 1.5px solid var(--rule); border-radius: 8px; background: #fff; padding: 0 12px; min-width: 190px; color: var(--ink); }
+.field select:focus-visible, .field input:focus-visible, button:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.field input[type=file] { padding: 8px; min-width: 240px; }
+.go { height: 42px; padding: 0 26px; border: 0; border-radius: 8px; background: var(--accent); color: #fff; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 10px; }
+.go:hover { background: #1D44B8; }
+.go:disabled { background: #8EA4DE; cursor: progress; }
+.go kbd { font: 500 12px var(--mono); background: rgba(255,255,255,.18); border-radius: 4px; padding: 1px 6px; }
+.controls .hint { color: var(--faint); font-size: 13px; margin-left: auto; align-self: center; }
+
+/* main grid */
+main { display: grid; grid-template-columns: minmax(270px, 330px) minmax(0, 1fr) minmax(360px, 460px); gap: 18px; padding: 18px 24px; min-height: 0; }
+.card { background: var(--panel); border: 1px solid var(--rule); border-radius: 12px; padding: 18px 20px; display: grid; gap: 12px; align-content: start; min-width: 0; }
+.col { display: grid; gap: 18px; align-content: start; min-width: 0; }
+
+/* sheet */
+.partno { font: 700 40px/1.05 var(--mono); letter-spacing: -.01em; overflow-wrap: anywhere; }
+.kv { display: grid; grid-template-columns: auto 1fr; gap: 7px 14px; font-size: 14.5px; }
+.kv dt { color: var(--soft); }
+.kv dt .jp { display: block; font-size: 12px; color: var(--faint); }
+.kv dd { margin: 0; text-align: right; font-weight: 500; }
+.sample { font-size: 12px; color: var(--faint); }
+.expect { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.expect div { background: var(--accent-lt); border-radius: 8px; padding: 10px 10px 9px; display: grid; gap: 2px; }
+.expect b { font: 700 19px var(--mono); color: var(--accent); white-space: nowrap; }
+.expect span { font-size: 12px; color: var(--soft); }
+
+/* camera view */
+.view { display: grid; grid-template-rows: auto 1fr auto; gap: 12px; }
+.view .top { display: flex; align-items: center; gap: 10px; }
+.tabs { display: inline-flex; background: var(--bg); border-radius: 8px; padding: 3px; margin-left: auto; }
+.tabs button { border: 0; background: transparent; padding: 6px 14px; border-radius: 6px; color: var(--soft); cursor: pointer; font-weight: 500; }
+.tabs button[aria-pressed=true] { background: #fff; color: var(--ink); box-shadow: 0 1px 2px rgba(20,30,40,.12); }
+.stage { position: relative; background: #F0F3F6; border-radius: 10px; min-height: 420px; display: grid; place-items: center; overflow: hidden; border: 1px solid var(--rule); }
+.stage img { max-width: 100%; max-height: 62vh; object-fit: contain; display: block; }
+.stage .empty { text-align: center; color: var(--faint); display: grid; gap: 6px; padding: 40px; }
+.stage .empty b { font: 600 22px var(--display); color: var(--soft); }
+.legend { display: flex; flex-wrap: wrap; gap: 18px; font-size: 13px; color: var(--soft); }
+.legend i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 7px; vertical-align: -1px; }
+
+/* verdict */
+.verdict { border-radius: 14px; padding: 22px 24px; display: grid; gap: 6px; border: 2px solid transparent; background: var(--panel); }
+.verdict .word { font: 700 84px/0.95 var(--display); letter-spacing: -.01em; }
+.verdict .wordjp { font: 700 30px/1.1 var(--jp); }
+.verdict .do { font-size: 19px; font-weight: 600; margin-top: 8px; }
+.verdict .dojp { font: 500 16px var(--jp); }
+.verdict.ok { background: var(--ok-bg); border-color: var(--ok); color: var(--ok); }
+.verdict.hold { background: var(--hold-bg); border-color: var(--hold); color: var(--hold); }
+.verdict.stop { background: var(--stop-bg); border-color: var(--stop); color: var(--stop); }
+.verdict.idle { color: var(--soft); border: 2px dashed var(--rule); }
+.verdict.idle .word { font-size: 40px; }
+.verdict .do, .verdict .dojp { color: var(--ink); }
+@keyframes land { from { transform: scale(.97); opacity: .4; } to { transform: none; opacity: 1; } }
+.verdict.fresh { animation: land 260ms ease-out; }
+@media (prefers-reduced-motion: reduce) { .verdict.fresh { animation: none; } }
+
+.checks { display: grid; gap: 0; }
+.check { display: grid; grid-template-columns: 30px 1fr auto; gap: 4px 12px; align-items: center; padding: 12px 0; border-top: 1px solid var(--rule); }
+.check:first-child { border-top: 0; padding-top: 2px; }
+.mark { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; font: 700 15px var(--body); color: #fff; }
+.mark.ok { background: var(--ok); } .mark.bad { background: var(--stop); } .mark.warn { background: var(--hold); } .mark.na { background: var(--faint); }
+.check .name { font-weight: 600; }
+.check .name .jp { font-weight: 500; color: var(--soft); font-size: 13px; margin-left: 6px; }
+.check .val { font: 500 14px var(--mono); text-align: right; white-space: nowrap; }
+.check .sub { grid-column: 2 / 4; font-size: 12.5px; color: var(--soft); }
+.gauge { grid-column: 2 / 4; position: relative; height: 10px; background: #E6EBF0; border-radius: 5px; margin: 4px 0 2px; }
+.gauge .band { position: absolute; top: 0; bottom: 0; background: #C9E8D8; border-radius: 5px; }
+.gauge .zero { position: absolute; top: -3px; bottom: -3px; width: 2px; background: var(--soft); }
+.gauge .dot { position: absolute; top: 50%; width: 14px; height: 14px; border-radius: 50%; transform: translate(-50%, -50%); border: 2px solid #fff; box-shadow: 0 0 0 1px rgba(0,0,0,.15); }
+
+.why { margin: 0; padding: 0; list-style: none; display: grid; gap: 10px; }
+.why li { display: grid; gap: 2px; padding-left: 14px; border-left: 3px solid var(--rule); }
+.why li .jp { font-size: 13.5px; color: var(--soft); }
+.decide { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.decide button { height: 54px; border-radius: 10px; border: 2px solid; font-weight: 600; cursor: pointer; background: #fff; display: grid; place-items: center; line-height: 1.15; }
+.decide button small { font: 500 12.5px var(--jp); }
+.decide .yes { border-color: var(--ok); color: var(--ok); }
+.decide .no { border-color: var(--stop); color: var(--stop); }
+.decide .yes:hover { background: var(--ok-bg); } .decide .no:hover { background: var(--stop-bg); }
+.recorded { font-weight: 600; color: var(--soft); }
+.meta { display: flex; gap: 14px; font-size: 12.5px; color: var(--faint); flex-wrap: wrap; }
+
+/* log */
+footer { display: flex; align-items: center; gap: 18px; padding: 12px 24px 16px; border-top: 1px solid var(--rule); background: var(--panel); min-width: 0; position: sticky; bottom: 0; z-index: 5; box-shadow: 0 -6px 18px rgba(20,30,40,.06); }
+.counts { display: flex; gap: 8px; flex-shrink: 0; }
+.count { display: grid; gap: 0; padding: 6px 12px; border-radius: 8px; min-width: 72px; }
+.count b { font: 700 22px var(--mono); }
+.count span { font-size: 11px; letter-spacing: .08em; text-transform: uppercase; font-weight: 600; }
+.count.ok { background: var(--ok-bg); color: var(--ok); } .count.hold { background: var(--hold-bg); color: var(--hold); } .count.stop { background: var(--stop-bg); color: var(--stop); }
+.history { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 2px; min-width: 0; }
+.chip { flex-shrink: 0; border: 1px solid var(--rule); border-left: 5px solid var(--faint); border-radius: 8px; padding: 6px 10px; background: #fff; display: grid; font-size: 12.5px; line-height: 1.3; }
+.chip b { font: 600 13px var(--mono); }
+.chip.OK { border-left-color: var(--ok); } .chip.HOLD { border-left-color: var(--hold); } .chip.STOP { border-left-color: var(--stop); }
+.chip .d { color: var(--soft); }
+.err { color: var(--stop); font-weight: 600; }
+
+@media (max-width: 1180px) {
+  main { grid-template-columns: 1fr 1fr; }
+  .col.right { grid-column: 1 / -1; }
+}
+@media (max-width: 760px) {
+  main { grid-template-columns: 1fr; }
+  .verdict .word { font-size: 60px; }
+}
+</style>
+<header class="bar">
+  <div class="brand">CAD Part Check<span class="jp">部品照合</span></div>
+  <span class="sep"></span>
+  <span class="where">Packing station 1</span>
+  <span class="badge" id="mode">Demo · simulation</span>
+  <span class="grow"></span>
+  <span class="clock" id="clock">--:--:--</span>
+</header>
+
+<form class="controls" id="controls" autocomplete="off">
+  <label class="field"><span class="label">Demo check<span class="jp">デモ</span></span><select id="scenario"></select></label>
+  <button class="go" id="go" type="submit">Check part <kbd>Enter</kbd></button>
+  <span class="hint">Demo page: checks computed by the real system on the simulated station. The live screen runs on the station PC.</span>
+</form>
+
+<main>
+  <div class="col">
+    <section class="card" aria-labelledby="sheet-h">
+      <div class="label" id="sheet-h">Instruction sheet<span class="jp">生産指示書</span></div>
+      <div class="partno" id="pn">—</div>
+      <dl class="kv">
+        <dt>Part<span class="jp">品名</span></dt><dd id="fam">—</dd>
+        <dt>Material<span class="jp">材質</span></dt><dd id="mat">—</dd>
+        <dt>Order no.<span class="jp">受注No</span></dt><dd class="num" id="order">—</dd>
+        <dt>Quantity<span class="jp">個数</span></dt><dd class="num">1</dd>
+      </dl>
+      <div class="sample">Order no. and quantity come from Phase 1 OCR; shown here as a sample.</div>
+    </section>
+    <section class="card" aria-labelledby="cad-h">
+      <div class="label" id="cad-h">Expected from CAD<span class="jp">CADからの期待値</span></div>
+      <div class="expect">
+        <div><b id="ew">—</b><span>weight g</span></div>
+        <div><b id="el">—</b><span>length mm</span></div>
+        <div><b id="ep">—</b><span>ways to lie</span></div>
+      </div>
+      <div class="sample" id="esize">Size —</div>
+    </section>
+  </div>
+
+  <section class="card view" aria-labelledby="view-h">
+    <div class="top">
+      <div class="label" id="view-h">What the camera sees<span class="jp">カメラ画像</span></div>
+      <div class="tabs" role="group" aria-label="Picture">
+        <button type="button" data-v="overlay" aria-pressed="true">Compare</button>
+        <button type="button" data-v="photo" aria-pressed="false">Photo</button>
+        <button type="button" data-v="cad" aria-pressed="false">CAD</button>
+      </div>
+    </div>
+    <div class="stage" id="stage">
+      <div class="empty"><b>Place the part on the panel</b><span class="jp">部品をパネルの上に置いてください</span><span>Then press Check part.</span></div>
+    </div>
+    <div class="legend" id="legend">
+      <span><i style="background:#343A44"></i>Measured shadow</span>
+      <span><i style="background:#4682FF"></i>CAD edge agrees</span>
+      <span><i style="background:#DE3C2D"></i>CAD edge more than 1 mm off</span>
+    </div>
+  </section>
+
+  <div class="col right">
+    <section class="verdict idle" id="verdict" aria-live="polite">
+      <div class="word">Waiting</div>
+      <div class="wordjp jp">待機中</div>
+      <div class="do">Scan the sheet, place the part, press Check.</div>
+      <div class="dojp jp">指示書を読み取り、部品を置いて、チェックを押してください。</div>
+    </section>
+    <section class="card" id="details" hidden>
+      <div class="label">Checks against the CAD<span class="jp">CADとの照合</span></div>
+      <div class="checks" id="checks"></div>
+    </section>
+    <section class="card" id="whycard" hidden>
+      <div class="label">Why<span class="jp">理由</span></div>
+      <ul class="why" id="why"></ul>
+      <div class="decide" id="decide" hidden>
+        <button type="button" class="yes" data-d="right part">Right part · pack<small>正しい部品・梱包</small></button>
+        <button type="button" class="no" data-d="wrong part">Wrong part · set aside<small>別の部品・取り置き</small></button>
+      </div>
+      <div class="recorded" id="recorded" hidden></div>
+      <div class="meta" id="meta"></div>
+    </section>
+  </div>
+</main>
+
+<footer>
+  <div class="counts" aria-label="Today">
+    <div class="count ok"><b id="cok">0</b><span>OK</span></div>
+    <div class="count hold"><b id="chold">0</b><span>Hold</span></div>
+    <div class="count stop"><b id="cstop">0</b><span>Stop</span></div>
+  </div>
+  <div class="history" id="history" aria-label="Recent checks"></div>
+</footer>
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var parts = {}, checks = [], last = null, view = "overlay", log = [];
+  var WORD = { OK: ["OK", "合格"], HOLD: ["HOLD", "保留"], STOP: ["STOP", "停止"] };
+  function pad(n) { return (n < 10 ? "0" : "") + n; }
+  function tick() { var d = new Date(); $("clock").textContent = pad(d.getHours()) + ":" + pad(d.getMinutes()) + ":" + pad(d.getSeconds()); }
+  setInterval(tick, 1000); tick();
+  function esc(s) { var d = document.createElement("div"); d.textContent = s == null ? "" : String(s); return d.innerHTML; }
+  function orderNo(pn) { var h = 0; for (var i = 0; i < pn.length; i++) h = (h * 31 + pn.charCodeAt(i)) % 90000; return "0" + (10000 + h); }
+
+  function showSheet(pn) {
+    var p = parts[pn]; if (!p) return;
+    $("pn").textContent = p.part_no; $("fam").textContent = p.family || "—"; $("mat").textContent = p.material;
+    $("order").textContent = orderNo(p.part_no); $("ew").textContent = p.weight_g.toFixed(1);
+    $("el").textContent = p.size_mm[0].toFixed(0); $("ep").textContent = p.poses;
+    $("esize").textContent = "Size " + p.size_mm.map(function (x) { return x.toFixed(0); }).join(" × ") + " mm";
+  }
+
+  fetch("demo-data.json").then(function (r) { return r.json(); }).then(function (d) {
+    d.parts.forEach(function (p) { parts[p.part_no] = p; });
+    checks = d.checks;
+    $("scenario").innerHTML = checks.map(function (c, i) {
+      return '<option value="' + i + '">Sheet ' + esc(c.sheet) + ' · placed ' + esc(c.placed) + ' — ' + esc(c.label) + '</option>';
+    }).join("");
+    showSheet(checks[0].sheet);
+  }).catch(function () { $("stage").innerHTML = '<div class="empty"><b>Could not load the demo data</b><span>Reload the page.</span></div>'; });
+
+  $("scenario").addEventListener("change", function () { var c = checks[+$("scenario").value]; if (c) showSheet(c.sheet); });
+
+  $("controls").addEventListener("submit", function (e) {
+    e.preventDefault();
+    var c = checks[+$("scenario").value]; if (!c) return;
+    var go = $("go"); go.disabled = true; go.firstChild.nodeValue = "Checking… ";
+    setTimeout(function () {
+      var r = JSON.parse(JSON.stringify(c));
+      var d = new Date(); r.time = pad(d.getHours()) + ":" + pad(d.getMinutes()) + ":" + pad(d.getSeconds());
+      r.id = "C" + pad(log.length + 1);
+      log.unshift({ id: r.id, time: r.time, verdict: r.verdict, sheet: r.sheet, truth: r.placed, decision: null });
+      log = log.slice(0, 40);
+      showSheet(r.sheet); render(r);
+      go.disabled = false; go.firstChild.nodeValue = "Check part ";
+    }, Math.max(250, c.seconds * 1000));
+  });
+
+  function gaugeWeight(w) {
+    var span = Math.max(w.tol * 4, Math.abs(w.dev) * 1.15, 1);
+    var x = function (v) { return 50 + 50 * Math.max(-1, Math.min(1, v / span)); };
+    var col = w.ok ? "var(--ok)" : (w.far ? "var(--stop)" : "var(--hold)");
+    return '<div class="gauge" aria-hidden="true"><div class="band" style="left:' + x(-w.tol) + '%;right:' + (100 - x(w.tol)) + '%"></div>' +
+      '<div class="zero" style="left:50%"></div><div class="dot" style="left:' + x(w.dev) + '%;background:' + col + '"></div></div>';
+  }
+  function gaugeOutline(o) {
+    var top = Math.max(o.stop * 1.4, o.mm * 1.1);
+    var x = function (v) { return 100 * Math.min(1, v / top); };
+    var col = o.ok ? "var(--ok)" : (o.mm >= o.stop ? "var(--stop)" : "var(--hold)");
+    return '<div class="gauge" aria-hidden="true"><div class="band" style="left:0;right:' + (100 - x(o.limit)) + '%"></div>' +
+      '<div class="dot" style="left:' + x(o.mm) + '%;background:' + col + '"></div></div>';
+  }
+
+  function render(r) {
+    last = r;
+    var v = $("verdict");
+    v.className = "verdict " + r.verdict.toLowerCase() + " fresh";
+    v.innerHTML = '<div class="word">' + WORD[r.verdict][0] + '</div><div class="wordjp jp">' + WORD[r.verdict][1] + '</div>' +
+      '<div class="do">' + esc(r.messages.head[0]) + '</div><div class="dojp jp">' + esc(r.messages.head[1]) + '</div>';
+    var w = r.weight, o = r.outline;
+    var wm = w.ok ? "ok" : (w.far ? "bad" : "warn");
+    var om = o.ok ? "ok" : (o.holes_only ? "warn" : (o.mm >= o.stop ? "bad" : "warn"));
+    var lm = r.lookalikes.length ? "warn" : "ok";
+    var omm = o.mm.toFixed(Math.abs(o.mm - o.limit) < 0.01 ? 3 : 2);
+    $("checks").innerHTML =
+      '<div class="check"><span class="mark ' + wm + '">' + (wm === "ok" ? "✓" : "!") + '</span><span class="name">Weight<span class="jp">重さ</span></span>' +
+        '<span class="val">' + w.measured.toFixed(1) + ' g</span>' + gaugeWeight(w) +
+        '<span class="sub">CAD ' + w.cad.toFixed(1) + ' g · tolerance ±' + w.tol.toFixed(1) + ' g · difference ' + (w.dev > 0 ? "+" : "") + w.dev.toFixed(1) + ' g</span></div>' +
+      '<div class="check"><span class="mark ' + om + '">' + (om === "ok" ? "✓" : "!") + '</span><span class="name">Outline<span class="jp">輪郭</span></span>' +
+        '<span class="val">' + omm + ' mm</span>' + gaugeOutline(o) +
+        '<span class="sub">Deviation from CAD · OK up to ' + o.limit.toFixed(2) + ' mm' + (o.holes_only ? " · outer shape fits, holes differ" : "") + '</span></div>' +
+      '<div class="check"><span class="mark ' + lm + '">' + (lm === "ok" ? "✓" : "!") + '</span><span class="name">Look-alike parts<span class="jp">類似部品</span></span>' +
+        '<span class="val">' + (r.lookalikes.length ? esc(r.lookalikes.join(", ")) : "none") + '</span>' +
+        '<span class="sub">Other CADs in the library that fit the same weight and outline</span></div>';
+    $("details").hidden = false;
+    $("why").innerHTML = r.messages.why.map(function (m) { return '<li><span>' + esc(m[0]) + '</span><span class="jp">' + esc(m[1]) + '</span></li>'; }).join("");
+    $("whycard").hidden = false;
+    $("decide").hidden = r.verdict !== "HOLD";
+    $("recorded").hidden = true;
+    $("meta").innerHTML = '<span>Check ' + esc(r.id) + '</span><span>' + esc(r.time) + '</span><span>' + r.seconds.toFixed(2) + ' s on the station PC</span>';
+    draw(); renderLog();
+  }
+  function draw() {
+    if (!last) return;
+    $("stage").innerHTML = '<img alt="' + (view === "overlay" ? "Measured shadow with the CAD outline laid over it" : view === "photo" ? "Camera photo of the panel" : "Expected shadow from the CAD") + '" src="' + last.images[view] + '">';
+    $("legend").hidden = view !== "overlay";
+  }
+  document.querySelectorAll(".tabs button").forEach(function (b) {
+    b.addEventListener("click", function () {
+      view = b.dataset.v;
+      document.querySelectorAll(".tabs button").forEach(function (x) { x.setAttribute("aria-pressed", x === b ? "true" : "false"); });
+      draw();
+    });
+  });
+  document.querySelectorAll("#decide button").forEach(function (b) {
+    b.addEventListener("click", function () {
+      if (!last) return;
+      log.forEach(function (e) { if (e.id === last.id) e.decision = b.dataset.d; });
+      $("decide").hidden = true; $("recorded").hidden = false;
+      $("recorded").textContent = "Recorded: " + b.dataset.d + " · 記録しました";
+      renderLog();
+    });
+  });
+  function renderLog() {
+    var c = { OK: 0, HOLD: 0, STOP: 0 };
+    log.forEach(function (e) { c[e.verdict]++; });
+    $("cok").textContent = c.OK; $("chold").textContent = c.HOLD; $("cstop").textContent = c.STOP;
+    $("history").innerHTML = log.map(function (e) {
+      var placed = e.truth && e.truth !== e.sheet ? " · placed " + esc(e.truth) : "";
+      var dec = e.decision ? ' · <span class="d">' + esc(e.decision) + "</span>" : "";
+      return '<div class="chip ' + e.verdict + '"><b>' + e.verdict + " " + esc(e.sheet) + '</b><span class="d">' + esc(e.time) + placed + dec + "</span></div>";
+    }).join("");
+  }
+})();
+</script>

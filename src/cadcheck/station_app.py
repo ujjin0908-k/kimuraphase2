@@ -202,8 +202,8 @@ def messages(verdict, w_ok, o_ok, holes_only, d, ref, weight_g, tol) -> dict:
                     f"重さ {weight_g:.1f} g（CAD {ref.weight_g:.1f} g ±{tol:.1f} g）"))
     if not o_ok:
         if holes_only:
-            why.append(("The outline fits, but the holes look different. A reflection can look like a hole.",
-                        "外形は一致、穴の形が異なります。反射が穴に見えることがあります。"))
+            why.append((f"The outer shape fits, but the holes differ from the CAD by {d.outline_mm:.2f} mm (a hole in another place or size, or a reflection).",
+                        f"外形は一致、穴がCADと {d.outline_mm:.2f} mm 異なります（穴の位置・大きさの違い、または反射）。"))
         else:
             why.append((f"Outline differs from the CAD by {d.outline_mm:.2f} mm.", f"輪郭がCADと {d.outline_mm:.2f} mm 異なります。"))
     if d.rivals:
