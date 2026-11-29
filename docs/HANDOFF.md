@@ -65,7 +65,13 @@ Start here in the next chat. Private repo: `ujjin0908-k/kimuraphase2` (team has 
 - CAD check, 1 photo: 0/8,736 wrong accepted, 66% right accepted (rest HOLD).
 - Caveat: his real system uses hand-rotated video (more views); small 24-frame sample (28 groups).
 
+## Risk map (29 Nov)
+- `cadcheck riskmap [--cad-dir D:\kimura\cad]`: every CAD pair compared by weight (CAD) and outline (mm, usual resting position, holes included); look-alike = outer shape within 5 mm; verdict = the station's rule (STOP: weight >5× tol, or outline ≥1.5 mm and weight off; else HOLD). Demo (74 invented parts, 2,701 pairs): 113 look-alike pairs, 105 STOP, 8 HOLD (exactly the benchmark's hard twins). Page: https://claude.ai/artifact/LnT5eMUTkk87T1aT8QMrG1
+- On Kimura CAD (lab PC): gives "of your N parts, these pairs could be confused; X caught automatically, Y need a person". Anonymous totals only outside the lab.
+- Deck v11: new slide 8 "What the worker sees" (screenshot). PPTX via Share → Export.
+
 ## Next
+1. Lab: run `cadcheck riskmap --cad-dir <Kimura CAD>` (totals only for the pitch)
 1. Level B on lab PC (Mon–Tue): follow `docs/levelB-checklist.md`; try the worker screen in real mode with the lab photos.
 2. Prepare the Wednesday pitch (2–3 Japanese lines; show results page + live `cadcheck` run).
 3. Ask Prof. for scale + backlight; Kimura questions (CAD count/format, CAD for lab parts).
