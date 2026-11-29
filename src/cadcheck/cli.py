@@ -51,6 +51,9 @@ def main(argv=None):
     st.add_argument("--port", type=int, default=8765)
     st.add_argument("--random", action="store_true", help="simulation: a fresh random photo every check (default: repeatable demo)")
     st.add_argument("--seed", type=int, default=None, help="simulation: demo seed (default: the rehearsed one)")
+    cp = sub.add_parser("compare", help="overlap-ranking method (team's other approach) vs CAD check, same photos")
+    cp.add_argument("--per-part", type=int, default=48); cp.add_argument("--dirs", type=int, default=300)
+    cp.add_argument("--out", default="out/compare.json")
     sc = sub.add_parser("scale", help="time a check against a large random CAD library (weight-first vs all)")
     sc.add_argument("--n", type=int, default=200); sc.add_argument("--out", default="out/scale.json")
     r = sub.add_parser("report"); r.add_argument("results"); r.add_argument("html")
@@ -100,6 +103,9 @@ def main(argv=None):
         from .station_app import DEMO_SEED
         seed = None if a.random else (a.seed if a.seed is not None else DEMO_SEED)
         serve(Station(a.sim, a.cad_dir, a.cam_h, a.camera, a.marker_mm, seed), a.port)
+    elif a.cmd == "compare":
+        from .baseline import main as compare
+        compare(a.per_part, a.dirs, a.out)
     elif a.cmd == "scale":
         from .scale import main as scale
         scale(a.n, out=a.out)
