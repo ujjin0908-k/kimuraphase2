@@ -58,7 +58,7 @@ Start here in the next chat. Private repo: `ujjin0908-k/kimuraphase2` (team has 
 ## Session 6 (27 Nov): worker screen
 - `cadcheck station`: local web app (http://localhost:8765, stdlib server, `station_app.py` + `station_ui.html`). Sheet card (part no., material, sample order/qty), expected-from-CAD tiles, camera view with Compare/Photo/CAD tabs, big OK/HOLD/STOP (EN + JP) with instruction, checks with gauges (weight vs tolerance, outline vs limit, look-alikes), plain-language reasons (EN + JP), HOLD buttons log the person's decision to out/station/decisions.csv, session counts + history.
 - Simulation (default realistic two-shot) is repeatable: n-th check of a (sheet, part) pair → same photo (seed 1; most seeds give the same showcase verdicts). `--random` for fresh photos. Real mode: `--cad-dir --cam-h --camera`, upload photo + panel-off photo + weight.
-- shortcut: real mode takes uploaded files, not a live camera feed; add camera capture for the 6 Jan live demo.
+- Live camera (29 Nov): `--camera-index 0 --lan`: USB camera (focus/exposure locked, newest frame), tablet as backlight at /panel switched white/black automatically for the two photos, optional A&D scale over serial (`--scale-port`). `--camera-index fake` = test camera for the full flow without hardware. Untested on a real camera until the lab (settle time, exposure lock vary by camera).
 
 ## Next
 1. Level B on lab PC (Mon–Tue): follow `docs/levelB-checklist.md`; try the worker screen in real mode with the lab photos.

@@ -3,7 +3,10 @@
   cadcheck station                         simulated station (demo), realistic photos, two-photo glare removal
   cadcheck station --sim clean             simulated station, clean photos
   cadcheck station --cad-dir D:\\kimura\\cad --cam-h 500 --camera camera.json
-                                           real station: upload the photo (+ panel-off photo) and type the weight
+                                           real station, photos uploaded by hand, weight typed
+  cadcheck station --cad-dir ... --camera camera.json --camera-index 0 --lan [--scale-port COM3]
+                                           live station: USB camera, tablet as backlight (http://<PC>:8765/panel)
+  cadcheck station --camera-index fake     live flow with a test camera (simulated photos), no hardware
 
 Runs on this PC only (http://localhost:8765). Photos, CAD and the decision log stay in out/station/.
 """
@@ -62,9 +65,12 @@ def _cad_picture(outline, width: int = 420) -> Image.Image:
 
 class Station:
     def __init__(self, sim: str | None = "realistic", cad_dir: str | None = None, cam_h: float = 500.0,
-                 camera: str | None = None, marker_mm: float = 40.0, seed: int | None = DEMO_SEED):
+                 camera: str | None = None, marker_mm: float = 40.0, seed: int | None = DEMO_SEED,
+                 camera_index: int | str | None = None, scale_port: str | None = None, settle_s: float = 0.6):
         os.makedirs(OUT, exist_ok=True)
-        self.sim = sim if not cad_dir else None
+        self.live = camera_index is not None
+        self.fake = camera_index == "fake"
+        self.sim = sim if not cad_dir and not self.live else None
         self.marker_mm, self.camera = marker_mm, camera
         self.lock = threading.Lock()
         # Repeatable demo: the n-th check of a (sheet, placed part) pair always gets the same simulated photo,
@@ -86,11 +92,30 @@ class Station:
             self.cam = calibrated_camera(self.cfg) if self.cfg.k1 else None
             res = os.path.join("out", "results.json" if cond == "clean" else f"results_{cond}.json")
             self.th = Thresholds(**json.load(open(res))["thresholds"]) if os.path.exists(res) else Thresholds(outline_ok_mm=0.4)
+        elif self.fake:  # live flow with the test camera (simulated photos that follow the panel)
+            from .demo import load_library
+            from .catalog import library
+            from .experiment import CONDITIONS, calibrated_camera
+            from .station import StationConfig
+            self.refs = load_library()
+            self.specs = {s_.part_no: s_ for s_ in library()}
+            self.camera = calibrated_camera(StationConfig(**CONDITIONS["realistic_twoshot"]))
+            res = os.path.join("out", "results_realistic_twoshot.json")
+            self.th = Thresholds(**json.load(open(res))["thresholds"]) if os.path.exists(res) else Thresholds(outline_ok_mm=0.4)
         else:
             from .session import load_library as load_real
             self.refs = load_real(cad_dir, cam_h, os.path.join(OUT, "library.pkl"))
             self.th = Thresholds()
         self.n = 0
+        self.settle_s = settle_s
+        self.balance = None
+        if self.live:
+            from .camera import Camera, FakeCamera, Panel
+            self.panel = Panel()
+            self.cam = FakeCamera(self.refs, self.panel) if self.fake else Camera(int(camera_index))
+            if scale_port:
+                from .camera import Balance
+                self.balance = Balance(scale_port)
 
     # ------------------------------------------------------------------ data
     def parts(self) -> list[dict]:
@@ -130,6 +155,50 @@ class Station:
         t = time.perf_counter()
         o, _mk = measure_photo(p, self.marker_mm, self.camera, po)
         return self._decide(sheet, weight_g, o, cv2.imread(p, cv2.IMREAD_GRAYSCALE), t)
+
+    def check_live(self, sheet: str, weight_g: float | None = None, placed: str | None = None) -> dict:
+        """Press Check: white panel -> photo, black panel -> photo, white again; weigh; decide."""
+        from .session import measure_arrays
+        with self.lock:
+            if self.fake:
+                self.cam.place(placed or sheet)
+            two = self.fake or self.panel.connected
+            self.panel.set("white")
+            t = time.monotonic()
+            if not self.fake:
+                time.sleep(self.settle_s)
+            on = self.cam.frame_after(t)
+            off = None
+            if two:
+                self.panel.set("black")
+                t = time.monotonic()
+                if not self.fake:
+                    time.sleep(self.settle_s)
+                off = self.cam.frame_after(t)
+                self.panel.set("white")
+        if self.balance is not None:
+            weight_g = self.balance.read()
+        elif self.fake:
+            weight_g = self.cam.weight_g
+        if weight_g is None or not weight_g > 0:
+            raise ValueError("type the weight first (no scale connected)")
+        self.n += 1
+        cv2.imwrite(os.path.join(OUT, f"live_{self.n:04d}.jpg"), on)
+        if off is not None:
+            cv2.imwrite(os.path.join(OUT, f"live_{self.n:04d}_off.jpg"), off)
+        t0 = time.perf_counter()
+        o, _mk = measure_arrays(on, off, self.marker_mm, self.camera)
+        return self._decide(sheet, float(weight_g), o, on, t0, truth=placed if self.fake else None)
+
+    def preview_jpg(self) -> bytes | None:
+        if not self.live:
+            return None
+        f = self.cam.latest()
+        if f is None:
+            return None
+        h, w = f.shape[:2]
+        small = cv2.resize(f, (960, int(h * 960 / w)), interpolation=cv2.INTER_AREA)
+        return cv2.imencode(".jpg", small, [cv2.IMWRITE_JPEG_QUALITY, 70])[1].tobytes()
 
     def _decide(self, sheet: str, weight_g: float, o, photo: np.ndarray, t0: float, truth: str | None = None) -> dict:
         ref = self.refs[sheet]
@@ -215,7 +284,20 @@ def messages(verdict, w_ok, o_ok, holes_only, d, ref, weight_g, tol) -> dict:
 
 # ---------------------------------------------------------------------- HTTP
 
-def serve(station: Station, port: int = 8765):
+PANEL_PAGE = """<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Panel</title><style>html,body{margin:0;height:100%;background:#fff;cursor:none}#hint{position:fixed;left:12px;bottom:10px;
+font:14px system-ui;color:#999}</style></head><body><div id="hint">Backlight panel: tap once for full screen. Keep this page open.</div>
+<script>
+var hint=document.getElementById('hint');
+document.body.addEventListener('click',function(){var e=document.documentElement;(e.requestFullscreen||e.webkitRequestFullscreen||function(){}).call(e);hint.remove();
+ if(navigator.wakeLock)navigator.wakeLock.request('screen').catch(function(){});});
+function poll(){fetch('/api/panel').then(function(r){return r.json()}).then(function(d){document.body.style.background=d.state==='black'?'#000':'#fff'})
+ .catch(function(){}).then(function(){setTimeout(poll,60)})}
+poll();
+</script></body></html>"""
+
+
+def serve(station: Station, port: int = 8765, host: str = "127.0.0.1"):
     page = files("cadcheck").joinpath("station_ui.html").read_text(encoding="utf-8")
 
     class H(BaseHTTPRequestHandler):
@@ -238,8 +320,31 @@ def serve(station: Station, port: int = 8765):
                 self.send_header("Content-Length", str(len(b)))
                 self.end_headers()
                 self.wfile.write(b)
+            elif self.path == "/panel":
+                b = PANEL_PAGE.encode()
+                self.send_response(200)
+                self.send_header("Content-Type", "text/html; charset=utf-8")
+                self.send_header("Content-Length", str(len(b)))
+                self.end_headers()
+                self.wfile.write(b)
+            elif self.path == "/api/panel":
+                self._json({"state": station.panel.poll() if station.live else "white"})
+            elif self.path.startswith("/api/preview.jpg"):
+                b = station.preview_jpg()
+                if b is None:
+                    self._json({"error": "no camera"}, 404)
+                    return
+                self.send_response(200)
+                self.send_header("Content-Type", "image/jpeg")
+                self.send_header("Cache-Control", "no-store")
+                self.send_header("Content-Length", str(len(b)))
+                self.end_headers()
+                self.wfile.write(b)
+            elif self.path == "/api/status":
+                self._json({"panel": station.live and station.panel.connected, "scale": station.balance is not None})
             elif self.path == "/api/info":
-                self._json({"mode": "simulation" if station.sim else "station", "sim": station.sim,
+                mode = "live" if station.live else ("simulation" if station.sim else "station")
+                self._json({"mode": mode, "fake": station.fake, "scale": station.balance is not None, "sim": station.sim,
                             "parts": station.parts(), "log": station.log,
                             "thresholds": {"outline_ok_mm": station.th.outline_ok_mm}})
             else:
@@ -250,7 +355,10 @@ def serve(station: Station, port: int = 8765):
             body = json.loads(self.rfile.read(n) or b"{}")
             try:
                 if self.path == "/api/check":
-                    if station.sim:
+                    if station.live:
+                        w = body.get("weight_g")
+                        r = station.check_live(body["sheet"], float(w) if w not in (None, "") else None, body.get("station"))
+                    elif station.sim:
                         r = station.check_sim(body["sheet"], body.get("station") or body["sheet"])
                     else:
                         r = station.check_real(body["sheet"], float(body["weight_g"]),
@@ -262,9 +370,11 @@ def serve(station: Station, port: int = 8765):
                     self._json(station.person_decision(body["id"], body["decision"], body.get("note", "")) | {"log": station.log})
                 else:
                     self._json({"error": "not found"}, 404)
-            except (ValueError, KeyError) as e:
+            except (ValueError, KeyError, RuntimeError) as e:
                 self._json({"error": str(e)}, 400)
 
-    srv = ThreadingHTTPServer(("127.0.0.1", port), H)
+    srv = ThreadingHTTPServer((host, port), H)
     print(f"worker screen: http://localhost:{port}   (Ctrl+C to stop)")
+    if station.live:
+        print(f"backlight tablet: open http://<this PC's IP>:{port}/panel full screen" + ("" if host != "127.0.0.1" else "  (start with --lan so the tablet can reach it)"))
     srv.serve_forever()

@@ -53,6 +53,20 @@ def load_library(cad_dir: str, cam_h: float, cache: str):
     return lib
 
 
+def measure_arrays(gray, off, marker_mm: float, camera: str | dict | None = None):
+    """Greyscale photo (+ optional panel-off photo) -> outline. Same steps as measure_photo, from memory."""
+    if camera:
+        from .calib import load, undistort
+        cam = load(camera) if isinstance(camera, str) else camera
+        gray = undistort(gray, cam)
+        off = undistort(off, cam) if off is not None else None
+    from .measure import panel_light
+    mk = find_marker(gray, marker_mm)
+    ign = mk.ignore_mask(gray.shape)
+    o, mask = outline_from_image(panel_light(gray, off) if off is not None else gray, mk.mm_per_px, ignore=ign)
+    return o, mk
+
+
 def measure_photo(path: str, marker_mm: float, camera: str | dict | None = None, off_path: str | None = None):
     """off_path: the same scene with the panel switched off (two-shot glare removal), optional."""
     gray = cv2.imread(path, cv2.IMREAD_GRAYSCALE)

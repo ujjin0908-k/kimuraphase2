@@ -77,6 +77,17 @@ Folder `D:\kimura\levelB\session1\photos\`. For each part, about 10 photos:
   ```
   `sheet` = the part the sheet would name, `true_part` = what is really on the panel; for normal photos they are the same. Wrong-part trials (every other CAD) are generated automatically.
 
+## Live worker screen with the camera (15 min, after the photos)
+
+- [ ] PC and tablet on the same network (e.g. the PC's hotspot). Find the PC's IP (`ipconfig`).
+- [ ] Start: `cadcheck station --cad-dir D:\kimura\levelB\cad --cam-h <mm> --camera D:\kimura\levelB\camera.json --camera-index 0 --lan`
+  (camera not found: try `--camera-index 1`; a scale on USB: add `--scale-port COM3`)
+- [ ] On the tablet, open `http://<PC IP>:8765/panel`, tap once (full screen). The worker screen should show "Panel connected (2 photos)".
+- [ ] On the PC, open `http://localhost:8765`. The Live tab shows the camera.
+- [ ] Choose the sheet's part number, place the part, type the weight, press **Check part**. The tablet flashes black for the second photo by itself.
+- [ ] If results look wrong only in live mode, raise `--settle 1.0` (the camera needs longer after the panel switches).
+- [ ] Photos taken this way are saved in `out\station\` on the PC (stay local).
+
 ## Run and record (20 min)
 
 - [ ] Score the session:

@@ -49,6 +49,10 @@ def main(argv=None):
     st.add_argument("--cad-dir", help="real station: folder of CAD files (part_no.step/.stl)")
     st.add_argument("--cam-h", type=float, default=500.0); st.add_argument("--camera"); st.add_argument("--marker-mm", type=float, default=40.0)
     st.add_argument("--port", type=int, default=8765)
+    st.add_argument("--camera-index", help="live station: USB camera number (0, 1, …) or 'fake' for the test camera")
+    st.add_argument("--scale-port", help="live station: serial port of an A&D-style scale (e.g. COM3, /dev/ttyUSB0)")
+    st.add_argument("--settle", type=float, default=0.6, help="seconds to wait after switching the panel before a photo")
+    st.add_argument("--lan", action="store_true", help="let the backlight tablet on the same network reach /panel")
     st.add_argument("--random", action="store_true", help="simulation: a fresh random photo every check (default: repeatable demo)")
     st.add_argument("--seed", type=int, default=None, help="simulation: demo seed (default: the rehearsed one)")
     cp = sub.add_parser("compare", help="overlap-ranking method (team's other approach) vs CAD check, same photos")
@@ -102,7 +106,8 @@ def main(argv=None):
         from .station_app import Station, serve
         from .station_app import DEMO_SEED
         seed = None if a.random else (a.seed if a.seed is not None else DEMO_SEED)
-        serve(Station(a.sim, a.cad_dir, a.cam_h, a.camera, a.marker_mm, seed), a.port)
+        serve(Station(a.sim, a.cad_dir, a.cam_h, a.camera, a.marker_mm, seed, a.camera_index, a.scale_port, a.settle),
+              a.port, "0.0.0.0" if a.lan else "127.0.0.1")
     elif a.cmd == "compare":
         from .baseline import main as compare
         compare(a.per_part, a.dirs, a.out)

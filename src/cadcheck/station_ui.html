@@ -37,6 +37,9 @@ button, select, input { font: inherit; }
 .badge { font: 600 11px var(--body); letter-spacing: .12em; text-transform: uppercase; padding: 4px 9px; border: 1px solid #E3A54A; color: #F2C27A; border-radius: 4px; }
 .badge.live { border-color: #4CC38A; color: #7FDCAE; }
 .bar .grow { flex: 1; }
+.status { display: flex; gap: 14px; font-size: 13px; color: #C3D0DD; }
+.status i { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 6px; background: #E3A54A; }
+.status i.on { background: #4CC38A; }
 .clock { font: 500 18px var(--mono); color: #E9EEF4; }
 
 /* input row */
@@ -153,6 +156,7 @@ footer { display: flex; align-items: center; gap: 18px; padding: 12px 24px 16px;
   <span class="sep"></span>
   <span class="where">Packing station 1</span>
   <span class="badge" id="mode">Simulation</span>
+  <span class="status" id="status" hidden></span>
   <span class="grow"></span>
   <span class="clock" id="clock">--:--:--</span>
 </header>
@@ -160,9 +164,9 @@ footer { display: flex; align-items: center; gap: 18px; padding: 12px 24px 16px;
 <form class="controls" id="controls" autocomplete="off">
   <label class="field"><span class="label">Instruction sheet<span class="jp">指示書の部番</span></span><select id="sheet"></select></label>
   <label class="field sim"><span class="label">Part on the station<span class="jp">置いた部品</span></span><select id="placed"></select></label>
-  <label class="field real" hidden><span class="label">Weight g<span class="jp">重さ</span></span><input id="weight" type="number" step="0.1" min="0" placeholder="401.3"></label>
-  <label class="field real" hidden><span class="label">Photo, panel on<span class="jp">写真（点灯）</span></span><input id="photo" type="file" accept="image/*"></label>
-  <label class="field real" hidden><span class="label">Photo, panel off<span class="jp">写真（消灯）</span></span><input id="photoOff" type="file" accept="image/*"></label>
+  <label class="field weightf" hidden><span class="label">Weight g<span class="jp">重さ</span></span><input id="weight" type="number" step="0.1" min="0" placeholder="401.3"></label>
+  <label class="field upload" hidden><span class="label">Photo, panel on<span class="jp">写真（点灯）</span></span><input id="photo" type="file" accept="image/*"></label>
+  <label class="field upload" hidden><span class="label">Photo, panel off<span class="jp">写真（消灯）</span></span><input id="photoOff" type="file" accept="image/*"></label>
   <button class="go" id="go" type="submit">Check part <kbd>Enter</kbd></button>
   <span class="hint" id="hint">Simulation: choose what the sheet says and which part is placed.</span>
 </form>
@@ -195,6 +199,7 @@ footer { display: flex; align-items: center; gap: 18px; padding: 12px 24px 16px;
     <div class="top">
       <div class="label" id="view-h">What the camera sees<span class="jp">カメラ画像</span></div>
       <div class="tabs" role="group" aria-label="Picture">
+        <button type="button" data-v="live" aria-pressed="false" hidden id="tablive">Live</button>
         <button type="button" data-v="overlay" aria-pressed="true">Compare</button>
         <button type="button" data-v="photo" aria-pressed="false">Photo</button>
         <button type="button" data-v="cad" aria-pressed="false">CAD</button>
@@ -278,12 +283,17 @@ footer { display: flex; align-items: center; gap: 18px; padding: 12px 24px 16px;
       d.parts.forEach(function (p) { parts[p.part_no] = p; });
       opt($("sheet"), d.parts, d.parts[0] && d.parts[0].part_no);
       opt($("placed"), d.parts, d.parts[0] && d.parts[0].part_no);
-      var sim = d.mode === "simulation";
-      $("mode").textContent = sim ? "Simulation" : "Live station";
+      var sim = d.mode === "simulation", live = d.mode === "live", upload = d.mode === "station";
+      $("mode").textContent = sim ? "Simulation" : live ? (d.fake ? "Live · test camera" : "Live camera") : "Station · photo upload";
       $("mode").classList.toggle("live", !sim);
-      document.querySelectorAll(".sim").forEach(function (e) { e.hidden = !sim; });
-      document.querySelectorAll(".real").forEach(function (e) { e.hidden = sim; });
-      $("hint").textContent = sim ? "Simulation: choose what the sheet says and which part is placed." : "Weigh the part, take both photos, then press Check part.";
+      document.querySelectorAll(".sim").forEach(function (e) { e.hidden = !(sim || d.fake); });
+      document.querySelectorAll(".upload").forEach(function (e) { e.hidden = !upload; });
+      document.querySelectorAll(".weightf").forEach(function (e) { e.hidden = !(upload || (live && !d.scale && !d.fake)); });
+      $("tablive").hidden = !live;
+      $("hint").textContent = sim ? "Simulation: choose what the sheet says and which part is placed."
+        : live ? (d.fake ? "Test camera: choose the part to place, then press Check part." : "Place the part on the panel" + (d.scale ? "" : ", type the weight") + ", then press Check part.")
+        : "Weigh the part, choose both photos, then press Check part.";
+      if (live) { setView("live"); startPreview(); pollStatus(); }
       showSheet(); renderLog(d.log || []);
     });
   }
@@ -307,7 +317,11 @@ footer { display: flex; align-items: center; gap: 18px; padding: 12px 24px 16px;
     };
     var p;
     if (info.mode === "simulation") { body.station = $("placed").value; p = send(); }
-    else {
+    else if (info.mode === "live") {
+      if (info.fake) body.station = $("placed").value;
+      var wv = $("weight").value; if (wv) body.weight_g = parseFloat(wv);
+      p = send();
+    } else {
       body.weight_g = parseFloat($("weight").value);
       p = Promise.all([readFile($("photo")), readFile($("photoOff"))]).then(function (f) {
         if (!f[0] || !(body.weight_g > 0)) throw new Error("Type the weight and choose the panel-on photo first.");
@@ -372,21 +386,46 @@ footer { display: flex; align-items: center; gap: 18px; padding: 12px 24px 16px;
     $("decide").hidden = r.verdict !== "HOLD";
     $("recorded").hidden = true;
     $("meta").innerHTML = '<span>Check ' + esc(r.id) + '</span><span>' + esc(r.time) + '</span><span>' + r.seconds.toFixed(2) + ' s</span>';
-    draw(); renderLog(r.log || []);
+    if (view === "live") setView("overlay"); else draw();
+    renderLog(r.log || []);
+  }
+
+  var previewTimer = null;
+  function startPreview() {
+    if (previewTimer) return;
+    previewTimer = setInterval(function () {
+      if (view !== "live") return;
+      var img = $("stage").querySelector("img.preview");
+      if (!img) { $("stage").innerHTML = '<img class="preview" alt="Live camera view of the panel">'; img = $("stage").querySelector("img.preview"); }
+      img.src = "/api/preview.jpg?t=" + Date.now();
+    }, 400);
+  }
+  function pollStatus() {
+    var st = $("status"); st.hidden = false;
+    var go = function () {
+      fetch("/api/status").then(function (r) { return r.json(); }).then(function (d) {
+        st.innerHTML = '<span><i class="' + (d.panel ? "on" : "") + '"></i>' + (d.panel ? "Panel connected (2 photos)" : "Panel not connected (1 photo)") + '</span>' +
+          '<span><i class="' + (d.scale ? "on" : "") + '"></i>' + (d.scale ? "Scale connected" : "Weight typed") + '</span>';
+      }).catch(function () {}).then(function () { setTimeout(go, 2000); });
+    };
+    go();
+  }
+  function setView(v) {
+    view = v;
+    document.querySelectorAll(".tabs button").forEach(function (x) { x.setAttribute("aria-pressed", x.dataset.v === v ? "true" : "false"); });
+    draw();
   }
 
   function draw() {
+    $("legend").hidden = view !== "overlay";
+    if (view === "live") { if (!$("stage").querySelector("img.preview")) $("stage").innerHTML = '<img class="preview" alt="Live camera view of the panel">'; return; }
     if (!last) return;
     var src = last.images[view];
     $("stage").innerHTML = '<img alt="' + (view === "overlay" ? "Measured shadow with the CAD outline laid over it" : view === "photo" ? "Camera photo of the panel" : "Expected shadow from the CAD") + '" src="' + src + '">';
     $("legend").hidden = view !== "overlay";
   }
   document.querySelectorAll(".tabs button").forEach(function (b) {
-    b.addEventListener("click", function () {
-      view = b.dataset.v;
-      document.querySelectorAll(".tabs button").forEach(function (x) { x.setAttribute("aria-pressed", x === b ? "true" : "false"); });
-      draw();
-    });
+    b.addEventListener("click", function () { setView(b.dataset.v); });
   });
 
   document.querySelectorAll("#decide button").forEach(function (b) {
