@@ -227,7 +227,7 @@ def render(r: dict, ex: list, conds: list | None = None) -> str:
         w_abs=th["weight_abs_g"], w_rel=th["weight_rel"] * 100,
         cam_h=cfg["cam_h"], mmpp=cfg["mm_per_px"], place=cfg["place_sd_mm"], scale_err=cfg["scale_err_sd"] * 100,
         blur=cfg["blur_px"], noise=cfg["noise_grey"], dens=cfg["density_sd"] * 100, oil=cfg["oil_g_max"], scale_sd=cfg["scale_sd_g"],
-        lib_rows=lib_rows, hold_note=_e(hold_note), conditions=_conditions(conds or [r]), per=per, cards=cards, chart=_strip_chart(trials, th), reasons=reasons or "<li>none</li>")
+        lib_rows=lib_rows, hold_note=_e(hold_note), conditions=_conditions(conds or [r]), comparison=_comparison(), per=per, cards=cards, chart=_strip_chart(trials, th), reasons=reasons or "<li>none</li>")
 
 
 def _why(pn, trials):
@@ -237,6 +237,31 @@ def _why(pn, trials):
             for x in t["reasons"]:
                 c[x.split(" (")[0]] += 1
     return "; ".join(f"{k} ×{v}" for k, v in c.most_common(2)) or "—"
+
+
+def _comparison() -> str:
+    import os
+    if not os.path.exists("out/compare.json"):
+        return ""
+    c = json.load(open("out/compare.json"))
+    rows = []
+    lab = {"frames_1": "Overlap ranking, 1 photo", "frames_6": "Overlap ranking, average of 6 frames", "frames_24": "Overlap ranking, average of 24 frames"}
+    for k, g in c["overlap"].items():
+        rows.append(f'<tr><td>{lab[k]}</td><td class="r stop">{g["wrong_ok"]:,} / {g["wrong_n"]:,}</td>'
+                    f'<td class="r">{100 * g["top1_wrong_confident"] / g["groups"]:.0f}%</td>'
+                    f'<td class="r">{100 * g["right_ok"] / g["right_n"]:.0f}%</td><td class="r">{100 * g["flagged"] / g["groups"]:.0f}%</td></tr>')
+    k = c["cad_check"]
+    rows.append(f'<tr><td><b>CAD check, 1 photo</b></td><td class="r stop">{k["wrong_ok"]:,} / {k["wrong_n"]:,}</td><td class="r">0%</td>'
+                f'<td class="r">{100 * k["right_ok"] / k["right_n"]:.0f}%</td><td class="r">— (HOLD: a person decides)</td></tr>')
+    conf = sorted(c["overlap"]["frames_1"]["confusions"].items(), key=lambda x: -x[1])[:4]
+    conf_txt = ", ".join(f"{_e(a)} ({b})" for a, b in conf)
+    return f"""<section>
+  <h2>Next to overlap ranking (the team's other approach)</h2>
+  <p>The other approach compares the part's outline with CAD views from many directions, ignores size, ranks every part by overlap and shows the top one (with “?” when 1st and 2nd are within 0.01). It is reimplemented here from its description ({c["n_dirs"]} views per part over a half sphere, every rotation and flip, parts more than ±25% off in size removed) and run on the same {c["per_part"] * 14} simulated photos as the CAD check.</p>
+  <div class="scroll"><table><thead><tr><th>Method</th><th class="r">Wrong part accepted</th><th class="r">Photos confidently named the wrong part</th><th class="r">Right part accepted</th><th class="r">Answered “?”</th></tr></thead>
+  <tbody>{"".join(rows)}</tbody></table></div>
+  <p class="note">Most frequent confident mistakes from one photo: {conf_txt}. Each is a size difference (or a mirror image), which a size-free overlap score cannot see; parts that differ only in material always tie. Fairness: the other approach is designed for hand-rotated video, which shows more sides than a station photo from above; the 24-frame row is a small sample ({c["overlap"]["frames_24"]["groups"]} groups). Recognising which part it is and verifying it is the sheet’s part are different jobs; the two can be combined.</p>
+</section>"""
 
 
 def _template():
