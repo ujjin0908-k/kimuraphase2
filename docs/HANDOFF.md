@@ -70,6 +70,10 @@ Start here in the next chat. Private repo: `ujjin0908-k/kimuraphase2` (team has 
 - On Kimura CAD (lab PC): gives "of your N parts, these pairs could be confused; X caught automatically, Y need a person". Anonymous totals only outside the lab.
 - Deck v11: new slide 8 "What the worker sees" (screenshot). PPTX via Share → Export.
 
+## Session end (30 Nov)
+- Vault: [[North Star - Capstone]] + [[Schedule - Capstone]] created (goal, done list, dated tasks); handover note updated.
+- Pages: status deck (7 slides) https://claude.ai/artifact/6v7UP9Gp3kfZiUpbYrx6aW · weekly report week 9 https://claude.ai/artifact/KeZ6yAd437BgYZN3h7EJ5p · worker screen demo https://claude.ai/artifact/8Z8NxE55ncmk2VNGo3uyUM · risk map https://claude.ai/artifact/LnT5eMUTkk87T1aT8QMrG1 · pitch deck v12 https://claude.ai/artifact/2S5gJZ5vVB1MqBuGf85chU · results v5 https://claude.ai/artifact/KrcKQH9aXgf71Y1jEHiY7s
+
 ## Next
 1. Lab: run `cadcheck riskmap --cad-dir <Kimura CAD>` (totals only for the pitch)
 1. Level B on lab PC (Mon–Tue): follow `docs/levelB-checklist.md`; try the worker screen in real mode with the lab photos.
