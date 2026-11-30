@@ -1,0 +1,178 @@
+<title>Weekly Report Week 9</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700&family=Inter:wght@400;500;600&display=swap">
+<style>
+/* VOICE work: a weekly status report for supervisor and team
+   IDEA a federation-style season report: sky band with the finding and figures, the week's work as a day-by-day strip
+   PICTURE the week strip (what was built each day) on the sky band; later the plan bar to 23 Dec
+   COLOUR sky #4fb3e8 band, white, ink #10223a, orange #ff7a1a for the one number that matters; night #0b1726
+   TYPE Outfit 600/700 display + Inter text
+   LAYOUT laptop: finding + four figures across the band, week strip full width under them; phone: stacked, strip as a list */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0b1726);--ink:light-dark(#10223a,#e7eef6);--soft:light-dark(#4b5d73,#9fb2c7);--rule:light-dark(#dbe4ee,#22344b);--sky:light-dark(#4fb3e8,#123a5c);--skyink:light-dark(#08243d,#e7f3fb);--skysoft:light-dark(#0f3b5f,#a9cfe8);--card:light-dark(#ffffff,#0f2033);--orange:#ff7a1a;--ok:light-dark(#0f7a52,#4cc38a);--hold:light-dark(#a0620b,#e3a54a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(28px,4vw,56px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1180px;margin:0 auto}
+.sky{background:var(--sky);color:var(--skyink);margin-top:calc(-1*env(safe-area-inset-top,0px));padding-top:calc(env(safe-area-inset-top,0px) + clamp(28px,4vw,56px))}
+h1,h2,h3{font-family:Outfit,Inter,sans-serif;margin:0;letter-spacing:-.02em;line-height:1.08}
+h1{font-size:clamp(30px,4.4vw,48px);font-weight:700;max-width:22ch}
+h2{font-size:clamp(22px,2.6vw,30px);font-weight:600;margin-bottom:14px}
+.meta{color:var(--skysoft);font-size:15px;margin-top:10px}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(10em,1fr));gap:12px;margin-top:28px}
+.fig b{display:block;font:700 clamp(30px,3.6vw,44px)/1 Outfit,sans-serif;letter-spacing:-.02em}
+.fig b.hot{color:var(--orange)}
+.fig span{display:block;font-size:14px;color:var(--skysoft);margin-top:6px;max-width:22ch}
+.week{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:32px}
+.day{background:color-mix(in srgb,var(--card) 92%,transparent);color:var(--ink);border-radius:12px;padding:14px 16px;display:grid;gap:8px;align-content:start}
+.day h3{font-size:17px;font-weight:600}
+.day h3 small{font:500 13px Inter,sans-serif;color:var(--soft);margin-left:6px}
+.day ul{margin:0;padding-left:18px;display:grid;gap:6px;font-size:14.5px;line-height:1.4}
+.lead{font-size:17px;max-width:66ch;margin:0 0 18px}
+.note{color:var(--soft);font-size:14px;margin:10px 0 0}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--rule);vertical-align:top}
+th{font-weight:600;color:var(--soft);font-size:13.5px}
+td.n{font-family:Outfit,sans-serif;font-weight:600;font-size:18px;white-space:nowrap}
+td.n.hot{color:var(--orange)}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(24px,4vw,56px)}
+.split{display:flex;gap:10px;margin-top:16px;flex-wrap:wrap}
+.pill{display:inline-flex;align-items:center;gap:8px;border:1.5px solid var(--rule);border-radius:999px;padding:6px 14px;font-size:14.5px}
+.pill b{font-family:Outfit,sans-serif;font-size:18px}
+.pill.ok b{color:var(--ok)}.pill.hold b{color:var(--hold)}
+.plan{display:grid;gap:10px;margin-top:8px}
+.ticks,.prow{display:grid;grid-template-columns:minmax(9em,15em) 1fr;gap:16px;align-items:center}
+.axis{position:relative;height:22px;font-size:13px;color:var(--soft)}
+.axis span{position:absolute;transform:translateX(-50%);white-space:nowrap}
+.track{position:relative;height:26px;border-left:1px solid var(--rule)}
+.track::before{content:"";position:absolute;left:0;right:0;top:50%;border-top:1px solid var(--rule)}
+.bar{position:absolute;top:5px;height:16px;border-radius:8px;background:color-mix(in srgb,var(--sky) 45%,transparent);border:1.5px solid var(--sky)}
+.dia{position:absolute;top:6px;width:14px;height:14px;background:var(--soft);transform:translateX(-50%) rotate(45deg)}
+.dia.hot{background:var(--orange)}
+.when{position:absolute;top:3px;font-size:13px;color:var(--soft);white-space:nowrap}
+.prow .name{font-size:15px}
+.prow .name.hot{font-weight:600}
+ul.asks{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+ul.asks li{padding-left:28px;position:relative}
+ul.asks li::before{content:"";position:absolute;left:0;top:4px;width:16px;height:16px;border:1.5px solid var(--soft);border-radius:4px}
+footer{color:var(--soft);font-size:13.5px}
+@media(max-width:820px){.week{grid-template-columns:repeat(2,minmax(0,1fr))}.two{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.week{grid-template-columns:minmax(0,1fr)}table{font-size:13.5px}th,td{padding:8px 6px}.ticks,.prow{grid-template-columns:7.5em 1fr;gap:8px}.prow .name{font-size:13.5px}.axis span:nth-child(even){display:none}.when{display:none}}
+</style>
+
+<header class="band sky">
+  <div class="wrap">
+    <h1>The CAD part check works: 0 wrong parts accepted in simulation</h1>
+    <p class="meta">Weekly report, week 9 · 26–30 Nov 2026 · Phase 2 · ENKHBAYAR Anu-Ujin</p>
+    <div class="figs">
+      <div class="fig"><b class="hot">0</b><span>wrong parts accepted in 8,736 tries</span></div>
+      <div class="fig"><b>94–96%</b><span>right parts passed straight away (no perfect look-alike)</span></div>
+      <div class="fig"><b>0.23 s</b><span>per check with 214 CADs in the library</span></div>
+      <div class="fig"><b>105 / 113</b><span>look-alike pairs the station stops by itself</span></div>
+    </div>
+    <div class="week" aria-label="Work by day">
+      <div class="day"><h3>Thu<small>26 Nov</small></h3><ul><li>Goal, research, plan to January</li><li>CAD check engine: weight, outline in mm, near-twin check</li><li>Realistic photos + lens calibration</li></ul></div>
+      <div class="day"><h3>Fri<small>27 Nov</small></h3><ul><li>Weight-first speed-up (8.6 s → 0.23 s)</li><li>Two-photo glare removal</li><li>Worker screen</li></ul></div>
+      <div class="day"><h3>Sat<small>28 Nov</small></h3><ul><li>Pitch deck for the engineers</li><li>Lab checklist, printable marker and checkerboard</li></ul></div>
+      <div class="day"><h3>Sun<small>29 Nov</small></h3><ul><li>Live USB camera, tablet as backlight</li><li>Look-alike risk map from CAD alone</li><li>Status deck</li></ul></div>
+    </div>
+  </div>
+</header>
+
+<section class="band">
+  <div class="wrap two">
+    <div>
+      <h2>Results hold with messy photos</h2>
+      <p class="lead">Clean and realistic simulated stations, 14 invented parts with deliberate look-alikes. No real parts yet.</p>
+      <div class="scroll"><table>
+        <thead><tr><th>Measure</th><th>Clean</th><th>Realistic</th></tr></thead>
+        <tbody>
+          <tr><td>Wrong parts accepted</td><td class="n hot">0 / 3,640</td><td class="n hot">0 / 3,640</td></tr>
+          <tr><td>Right parts stopped</td><td class="n">0 / 280</td><td class="n">0 / 280</td></tr>
+          <tr><td>Right parts passed (no perfect twin)</td><td class="n">96.4%</td><td class="n">94.3%</td></tr>
+          <tr><td>Time per check</td><td class="n">0.41 s</td><td class="n">0.54 s</td></tr>
+        </tbody>
+      </table></div>
+      <p class="note">Realistic = glare, burrs, chamfers, dust, oil, JPEG, a paper marker and a webcam lens; two photos (panel on and off) remove the glare.</p>
+    </div>
+    <div>
+      <h2>Risk map: 8 pairs need a person</h2>
+      <p class="lead">From CAD alone, every pair of 74 test parts compared by weight and outline before any photo.</p>
+      <div class="split">
+        <span class="pill"><b>2,701</b> pairs</span>
+        <span class="pill"><b>113</b> look alike</span>
+        <span class="pill ok"><b>105</b> stopped automatically</span>
+        <span class="pill hold"><b>8</b> a person decides</span>
+      </div>
+      <p class="note">The 8: a blind hole (2 g lighter, within tolerance), mirror-image parts, and a hole moved without changing the weight. On Kimura's CAD it gives their own list.</p>
+    </div>
+  </div>
+</section>
+
+<section class="band">
+  <div class="wrap">
+    <h2>Four problems found and fixed</h2>
+    <div class="scroll"><table>
+      <thead><tr><th>Problem</th><th>Effect</th><th>Fix</th></tr></thead>
+      <tbody>
+        <tr><td>Glare on shiny tops looked like a hole</td><td>28 right parts sent to a person</td><td>Second photo with the panel off; reflections cancel</td></tr>
+        <tr><td>Perspective of a plain lens</td><td>Tall parts up to 1.4 mm off</td><td>CAD outline re-drawn where the part lies</td></tr>
+        <tr><td>One bad photo could stop a right part</td><td>21–27 right parts stopped</td><td>STOP needs two checks against the CAD</td></tr>
+        <tr><td>Marker and tablet frame in the picture</td><td>Mistaken for the part</td><td>Ignored by the measurement</td></tr>
+      </tbody>
+    </table></div>
+  </div>
+</section>
+
+<section class="band">
+  <div class="wrap">
+    <h2>Next: real parts this week, demo on 2 Dec</h2>
+    <div class="plan" id="plan"></div>
+  </div>
+</section>
+
+<section class="band">
+  <div class="wrap two">
+    <div>
+      <h2>Requests</h2>
+      <div class="scroll"><table>
+        <thead><tr><th>Item</th><th>Why</th><th>Price</th></tr></thead>
+        <tbody>
+          <tr><td>A&amp;D EK30KL scale, 3 kg × 0.1 g</td><td>Look-alikes differ by 1–2 g; 10 g steps can't see it</td><td class="n">¥39,980</td></tr>
+          <tr><td>A4 LED backlight panel</td><td>Sharp shadow; shine and oil don't matter</td><td class="n">≈ ¥5–10k</td></tr>
+        </tbody>
+      </table></div>
+      <p class="note">Total about ¥50,000. Camera and PC are already in the lab. Panel price is an estimate.</p>
+    </div>
+    <div>
+      <h2>Open questions</h2>
+      <ul class="asks">
+        <li>Kimura: weight range of the parts (over 3 kg → keep the 20 kg scale too)</li>
+        <li>Kimura: CAD files (STEP or STL) for a few lab parts</li>
+        <li>Kimura: which pairs get mixed up in practice</li>
+        <li>Supervisor: approve the scale and panel order</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<footer class="band"><div class="wrap">All results are from simulation with invented parts; no Kimura data was used.</div></footer>
+
+<script>
+{
+  const items=[["Lab: real parts + CAD","2026-11-30","2026-12-01",0],["Demo to the engineers","2026-12-02","2026-12-02",1],["Top-face photo check","2026-12-07","2026-12-13",0],["Final test, run once","2026-12-14","2026-12-16",0],["Final slides due","2026-12-18","2026-12-18",0],["Faculty final","2026-12-23","2026-12-23",0]];
+  const d=s=>Date.parse(s)/864e5, lo=d("2026-11-30"), hi=d("2026-12-24");
+  const x=s=>((d(s)-lo)/(hi-lo)*100).toFixed(2);
+  const mon=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+  const day=s=>mon[Number(s.slice(5,7))-1]+" "+Number(s.slice(8));
+  const ticks=["2026-11-30","2026-12-07","2026-12-14","2026-12-21"];
+  let h='<div class="ticks"><span></span><div class="axis">'+ticks.map(t=>'<span style="left:'+x(t)+'%">'+day(t)+'</span>').join('')+'</div></div>';
+  h+=items.map(([n,a,b,hot])=>{
+    const one=a===b, end=one?x(a):(Number(x(b))+100/(hi-lo)).toFixed(2);
+    const mark=one?'<i class="dia'+(hot?' hot':'')+'" style="left:'+x(a)+'%"></i>':'<i class="bar" style="left:'+x(a)+'%;width:calc('+(x(b)-x(a)+100/(hi-lo))+'%)"></i>';
+    return '<div class="prow"><span class="name'+(hot?' hot':'')+'">'+n+'</span><div class="track">'+mark+'<span class="when" style="left:calc('+end+'% + '+(one?14:8)+'px)">'+(one?day(a):day(a)+"–"+day(b))+'</span></div></div>';
+  }).join('');
+  document.getElementById('plan').innerHTML=h;
+}
+</script>
