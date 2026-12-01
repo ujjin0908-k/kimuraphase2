@@ -49,19 +49,22 @@ def rest(mesh: trimesh.Trimesh, transform: np.ndarray) -> np.ndarray:
 
 
 def build(part_no: str, mesh: trimesh.Trimesh, material: str, cam_h: float | None = 500.0,
-          merge_mm: float = 0.15, min_prob: float = 0.02, max_poses: int = 12) -> CadRef:
+          merge_mm: float = 0.15, min_prob: float = 0.02, max_poses: int = 12,
+          max_considered: int = 24) -> CadRef:
     if not mesh.is_watertight:
         raise ValueError(f"{part_no}: mesh is not watertight; volume and weight would be wrong")
     ref = CadRef(part_no, mesh, material, cam_h)
     transforms, probs = trimesh.poses.compute_stable_poses(mesh, n_samples=1)
     order = np.argsort(-probs)
     clusters: list[Pose] = []
+    considered = 0
     for i in order:
         t = rest(mesh, transforms[i])
         p = float(probs[i])
         ref.all_poses.append((t, p))
-        if p < 1e-4:
-            continue
+        if p < 1e-4 or considered >= max_considered:
+            continue  # tessellated round parts give hundreds of near-identical rolling poses: the likeliest suffice
+        considered += 1
         v = trimesh.transform_points(mesh.vertices, t)
         mask, _ = silhouette(v, mesh.faces, GRID_MM, cam_h)
         o = Outline.from_mask(mask, GRID_MM)
