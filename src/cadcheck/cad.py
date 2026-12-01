@@ -49,7 +49,7 @@ def rest(mesh: trimesh.Trimesh, transform: np.ndarray) -> np.ndarray:
 
 
 def build(part_no: str, mesh: trimesh.Trimesh, material: str, cam_h: float | None = 500.0,
-          merge_mm: float = 0.15, min_prob: float = 0.02, max_poses: int = 12,
+          merge_mm: float = 0.25, min_prob: float = 0.02, max_poses: int = 12,
           max_considered: int = 24) -> CadRef:
     if not mesh.is_watertight:
         raise ValueError(f"{part_no}: mesh is not watertight; volume and weight would be wrong")
