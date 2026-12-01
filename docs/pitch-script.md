@@ -23,20 +23,21 @@ Share all three from each page's Share menu before the meeting.
 | 4 | Measure, compare with CAD | Japanese line 2. “CAD exists before the first part; photos don’t.” | 0:30 |
 | 5 | One station | Scale + LED panel + camera; weight and outline vs CAD, and vs every other CAD. | 0:50 |
 | 6 | What CAD gives | Weight, ways to lie down, outline in mm; no training. | 0:40 |
-| 7 | Four answers + **LIVE** | Worker screen (below). OK / STOP / STOP / HOLD. | 1:30 |
-| 8 | What the worker sees | Big OK/HOLD/STOP, reasons in EN + JP, HOLD buttons are logged. | 0:30 |
-| 9 | Results (invented parts) | 0 of 3,640 wrong accepted every run; 94–96% right pass; 0.23 s. Say “simulation”. | 0:40 |
-| 10 | Honest limits | Blind hole, mirror, flange on edge, glare → HOLD. STOP needs two checks. | 0:40 |
-| 11 | Risk map, **your 60 CAD** | 1,770 pairs → 11 look-alike → 8 stopped automatically, 3 to a person. Say why the 3 are held. | 0:50 |
-| 12 | Weight, your 60 CAD | 0.4–14.5 kg; 45 over 3 kg → the 20 kg scale is right; weight alone separates 1,759 of 1,770; 11 pairs need the camera. “Estimate, steel assumed.” | 0:40 |
-| 13 | Simulated station, your parts | 0 wrong of 10,620. Honest: 179/180 right parts held — station too small for their parts → next step: size it. | 0:50 |
-| 14 | Two plans | Respectful: both have strengths; best = both. His 20 kg scale is the right one. | 0:40 |
-| 15 | Cost | Only an LED panel extra (≈ ¥5–10k); scale already requested. | 0:20 |
-| 16 | Plan | Lab photos → size the station → photo check → final test → live demo 6 Jan. | 0:30 |
-| 17 | What we need | Material per part, mixed-up pairs, 2 STEP files again. | 0:30 |
-| 18 | Close | Japanese line 3. Questions. | 0:20 |
+| 7 | One check, step by step | Play the 3D walkthrough (STOP case): place → weigh → two photos → CAD edge → verdict. https://claude.ai/artifact/PKV3SKFLP2YSyNND2XgXzC | 0:40 |
+| 8 | Four answers + **LIVE** | Worker screen (below). OK / STOP / STOP / HOLD. | 1:30 |
+| 9 | What the worker sees | Big OK/HOLD/STOP, reasons in EN + JP, HOLD buttons are logged. | 0:30 |
+| 10 | Results (invented parts) | 0 of 3,640 wrong accepted every run; 94–96% right pass; 0.23 s. Say “simulation”. | 0:40 |
+| 11 | Honest limits | Blind hole, mirror, flange on edge, glare → HOLD. STOP needs two checks. | 0:40 |
+| 12 | Risk map, **your 60 CAD** | 1,770 pairs → 11 look-alike → 8 stopped automatically, 3 to a person. Say why the 3 are held. | 0:50 |
+| 13 | Weight, your 60 CAD | 0.4–14.5 kg; 45 over 3 kg → the 20 kg scale is right; weight alone separates 1,759 of 1,770; 11 pairs need the camera. “Estimate, steel assumed.” | 0:40 |
+| 14 | Simulated station, your parts | 0 wrong of 10,620. Honest: 179/180 right parts held — station too small for their parts → next step: size it. | 0:50 |
+| 15 | Two plans | Respectful: both have strengths; best = both. His 20 kg scale is the right one. | 0:40 |
+| 16 | Cost | Only an LED panel extra (≈ ¥5–10k); scale already requested. | 0:20 |
+| 17 | Plan | Lab photos → size the station → photo check → final test → live demo 6 Jan. | 0:30 |
+| 18 | What we need | Material per part, mixed-up pairs, 2 STEP files again. | 0:30 |
+| 19 | Close | Japanese line 3. Questions. | 0:20 |
 
-## Live demo (slide 7): the worker screen
+## Live demo (slide 8): the worker screen
 
 Start it before the meeting, open http://localhost:8765 in a full-screen browser (F11):
 
