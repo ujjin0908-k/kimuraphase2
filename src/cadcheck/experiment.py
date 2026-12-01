@@ -59,7 +59,10 @@ def measure_shot(s, cfg: StationConfig, cam: dict | None):
 def collect(refs: dict[str, CadRef], n_per_part: int, cfg: StationConfig, seed: int, cam: dict | None = None):
     rng = np.random.default_rng(seed)
     shots = []
-    for pn, ref in refs.items():
+    t0, total = time.time(), len(refs) * n_per_part
+    for k, (pn, ref) in enumerate(refs.items(), 1):
+        if k % 5 == 0 or k == len(refs):
+            print(f"  simulated photos: {k * n_per_part}/{total}, {time.time() - t0:.0f} s", flush=True)
         for _ in range(n_per_part):
             s = shoot(ref, cfg, rng)
             t = time.perf_counter()
