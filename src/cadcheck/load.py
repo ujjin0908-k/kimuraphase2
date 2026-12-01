@@ -49,15 +49,43 @@ def _load_any(path: str, ext: str) -> trimesh.Trimesh:
         return _step_gmsh(path)
 
 
-def load_cad(path: str) -> trimesh.Trimesh:
-    ext = os.path.splitext(path)[1].lower()
-    m = _load_any(path, ext)
-    m.merge_vertices(merge_tex=True, merge_norm=True)
+def _close(m: trimesh.Trimesh, digits: int | None) -> trimesh.Trimesh:
+    if digits is None:
+        m.merge_vertices(merge_tex=True, merge_norm=True)
+    else:  # STEP tessellators leave face seams a few micrometres apart: weld within 10^-digits mm
+        m.merge_vertices(merge_tex=True, merge_norm=True, digits_vertex=digits)
+    m.update_faces(m.nondegenerate_faces())
+    m.update_faces(m.unique_faces())
     m.remove_unreferenced_vertices()
     trimesh.repair.fix_normals(m)
-    if not m.is_watertight:
-        trimesh.repair.fill_holes(m)
-    if not m.is_watertight:
+    return m
+
+
+def _solid(m: trimesh.Trimesh) -> bool:
+    """Closed AND encloses real volume (a patched triangle soup is 'closed' with volume ~0)."""
+    return bool(m.is_watertight) and abs(m.volume) > 0.01 * m.convex_hull.volume
+
+
+def load_cad(path: str) -> trimesh.Trimesh:
+    ext = os.path.splitext(path)[1].lower()
+    m = _close(_load_any(path, ext), None)
+    for digits in (3, 2):  # 0.001 mm, then 0.01 mm
+        if _solid(m):
+            break
+        m = _close(m, digits)
+    if not _solid(m) and ext in BREP:
+        try:  # second tessellator: gmsh meshes all faces with shared edges (closed by construction)
+            g = _close(_step_gmsh(path), 3)
+            if _solid(g):
+                m = g
+        except Exception:
+            pass
+    if not _solid(m):  # last resort: small holes only
+        f = m.copy()
+        trimesh.repair.fill_holes(f)
+        if _solid(f):
+            m = f
+    if not _solid(m):
         raise ValueError(f"{os.path.basename(path)}: CAD mesh is not closed; export it again as a solid")
     if m.volume < 0:
         m.invert()
