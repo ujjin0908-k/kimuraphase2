@@ -25,7 +25,7 @@ class PartSpec:
 
 def _revolve(profile: list[tuple[float, float]]) -> trimesh.Trimesh:
     m = trimesh.creation.revolve(np.array(profile, float), sections=SECTIONS)
-    m.fix_normals()
+    m.fix_normals(multibody=False)  # skips body_count (scipy csgraph DLL can be blocked on Windows)
     return m
 
 

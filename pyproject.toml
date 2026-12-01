@@ -3,7 +3,7 @@ name = "cadcheck"
 version = "0.1.0"
 description = "Check a machined part against its CAD: weight, backlight outline in mm, calibrated OK/HOLD/STOP gate"
 requires-python = ">=3.11"
-dependencies = ["numpy", "scipy", "trimesh", "manifold3d", "opencv-python-headless", "pillow", "networkx", "rtree", "shapely", "cascadio"]
+dependencies = ["numpy", "scipy", "trimesh", "manifold3d", "opencv-python-headless", "pillow", "networkx", "rtree", "shapely", "cascadio", "gmsh"]
 
 [project.optional-dependencies]
 dev = ["pytest"]
