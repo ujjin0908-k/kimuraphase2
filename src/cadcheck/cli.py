@@ -22,7 +22,9 @@ def main(argv=None):
     ap = argparse.ArgumentParser(prog="cadcheck")
     sub = ap.add_subparsers(dest="cmd", required=True)
     b = sub.add_parser("bench"); b.add_argument("--cal", type=int, default=12); b.add_argument("--test", type=int, default=20)
-    b.add_argument("--out", default="out/results.json")
+    b.add_argument("--out", default=None, help="default out/results.json (out/results_cad_<condition>.json with --cad-dir)")
+    b.add_argument("--cad-dir", help="simulate the station with this folder of real CAD files instead of the invented parts")
+    b.add_argument("--cam-h", type=float, default=500.0)
     b.add_argument("--condition", default="clean", choices=["clean", "realistic", "realistic_calibrated", "realistic_twoshot"],
                    help="clean simulation, or realistic photos (glare, burrs, chamfers, dust, oil, JPEG, paper marker, "
                         "lens distortion) without / with checkerboard lens calibration")
@@ -55,6 +57,13 @@ def main(argv=None):
     st.add_argument("--lan", action="store_true", help="let the backlight tablet on the same network reach /panel")
     st.add_argument("--random", action="store_true", help="simulation: a fresh random photo every check (default: repeatable demo)")
     st.add_argument("--seed", type=int, default=None, help="simulation: demo seed (default: the rehearsed one)")
+    st.add_argument("--sim-cad", action="store_true", help="with --cad-dir: simulated photos of those real CAD parts (no camera)")
+    we = sub.add_parser("weights", help="CAD weights, weight range and which scale can tell the parts apart")
+    we.add_argument("--cad-dir", required=True); we.add_argument("--measured", help="CSV part_no,weight_g of real weighings")
+    we.add_argument("--out", default="out/weights.csv")
+    sc_ = sub.add_parser("screen", help="no printer: full-screen marker / black / checkerboard images for a tablet")
+    sc_.add_argument("--w", type=int, required=True, help="screen width in pixels"); sc_.add_argument("--h", type=int, required=True)
+    sc_.add_argument("--out-dir", default="out/screen")
     cp = sub.add_parser("compare", help="overlap-ranking method (team's other approach) vs CAD check, same photos")
     cp.add_argument("--per-part", type=int, default=48); cp.add_argument("--dirs", type=int, default=300)
     cp.add_argument("--out", default="out/compare.json")
@@ -80,9 +89,21 @@ def main(argv=None):
 
     if a.cmd == "bench":
         from .experiment import main as bench
-        os.makedirs(os.path.dirname(a.out) or ".", exist_ok=True)
-        res = bench(a.cal, a.test, out_json=a.out, condition=a.condition)
-        print({k: res[k] for k in ("thresholds", "summary", "seconds_per_part")})
+        out = a.out or (f"out/results_cad_{a.condition}.json" if a.cad_dir else
+                        ("out/results.json" if a.condition == "clean" else f"out/results_{a.condition}.json"))
+        os.makedirs(os.path.dirname(out) or ".", exist_ok=True)
+        res = bench(a.cal, a.test, cam_h=a.cam_h, out_json=out, condition=a.condition, cad_dir=a.cad_dir)
+        if a.cad_dir:  # anonymous totals only: part numbers stay in the results file
+            sm = res["summary"]
+            g, il, iu = sm["genuine"], sm["impostor_library"], sm["impostor_unknown"]
+            print(f"{len(res['library'])} real CAD parts, simulated {a.condition} photos, {res['n_test_shots']} test photos "
+                  f"({res['failed_shots']} unreadable), field {res['config']['mm_per_px']} mm/px")
+            print(f"right part:  OK {g['OK']}  HOLD {g['HOLD']}  STOP {g['STOP']}  (of {g['n']})")
+            print(f"wrong part:  OK {il['OK']}  HOLD {il['HOLD']}  STOP {il['STOP']}  (of {il['n']})  <- OK must be 0")
+            print(f"wrong part, its CAD missing from the folder:  OK {iu['OK']}  HOLD {iu['HOLD']}  STOP {iu['STOP']}")
+            print(f"time per check: {res['seconds_per_part']['mean']} s; thresholds {res['thresholds']}; wrote {out}")
+        else:
+            print({k: res[k] for k in ("thresholds", "summary", "seconds_per_part")})
     elif a.cmd == "demo":
         from .demo import main as demo
         demo(a.part, a.sheet, a.pictures, a.seed)
@@ -110,7 +131,8 @@ def main(argv=None):
         from .station_app import Station, serve
         from .station_app import DEMO_SEED
         seed = None if a.random else (a.seed if a.seed is not None else DEMO_SEED)
-        serve(Station(a.sim, a.cad_dir, a.cam_h, a.camera, a.marker_mm, seed, a.camera_index, a.scale_port, a.settle),
+        serve(Station(a.sim, a.cad_dir, a.cam_h, a.camera, a.marker_mm, seed, a.camera_index, a.scale_port, a.settle,
+                      sim_cad=a.sim_cad),
               a.port, "0.0.0.0" if a.lan else "127.0.0.1")
     elif a.cmd == "compare":
         from .baseline import main as compare
@@ -118,6 +140,12 @@ def main(argv=None):
     elif a.cmd == "riskmap":
         from .riskmap import main as riskmap
         riskmap(a.cad_dir, a.cam_h, a.out, a.out.replace(".html", ".csv"), a.random)
+    elif a.cmd == "weights":
+        from .weights import main as weights
+        weights(a.cad_dir, a.measured, a.out)
+    elif a.cmd == "screen":
+        from .screen import write as screen
+        screen(a.w, a.h, a.out_dir)
     elif a.cmd == "scale":
         from .scale import main as scale
         scale(a.n, out=a.out)

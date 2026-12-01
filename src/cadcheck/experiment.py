@@ -78,7 +78,20 @@ def collect(refs: dict[str, CadRef], n_per_part: int, cfg: StationConfig, seed: 
 
 
 def is_twin(specs: dict[str, PartSpec], a: str, b: str) -> bool:
+    if a not in specs or b not in specs:  # real CAD folder: no twin labels
+        return False
     return specs[a].twin_of == b or specs[b].twin_of == a
+
+
+def fit_field(cfg: StationConfig, refs: dict[str, CadRef]) -> StationConfig:
+    """Real parts can be bigger than the demo field (160 x 240 mm at 0.1 mm/px): zoom out so the longest
+    part fits in the free area (the marker takes the left ~60 mm), as a real camera would be set up."""
+    longest = max(float(max(r.mesh.extents)) for r in refs.values())
+    h, w = cfg.size_px
+    need = longest * 1.25 / min(h, w - 600)  # free height / width in px at the demo scale
+    if need > cfg.mm_per_px:
+        cfg.mm_per_px = round(need, 4)
+    return cfg
 
 
 def run_trials(shots, refs, specs, th: Thresholds, split: str) -> list[Trial]:
@@ -145,12 +158,21 @@ CONDITIONS = {
 
 
 def main(n_cal: int = 12, n_test: int = 20, cam_h: float = 500.0, out_json: str | None = None,
-         condition: str = "clean", refs=None) -> dict:
+         condition: str = "clean", refs=None, cad_dir: str | None = None) -> dict:
     t0 = time.time()
-    specs_l = library()
-    specs = {s.part_no: s for s in specs_l}
-    refs = refs or build_library(specs_l, cam_h)
+    if cad_dir:  # simulated station, real CAD folder (e.g. Kimura's STEP files): no invented parts
+        import os
+        from .session import load_library as load_real
+        os.makedirs("out", exist_ok=True)
+        refs = load_real(cad_dir, cam_h, os.path.join("out", "cad_library.pkl"))
+        specs_l, specs = [], {}
+    else:
+        specs_l = library()
+        specs = {s.part_no: s for s in specs_l}
+        refs = refs or build_library(specs_l, cam_h)
     cfg = StationConfig(cam_h=cam_h, **CONDITIONS[condition])
+    if cad_dir:
+        cfg = fit_field(cfg, refs)
     cam = None
     if condition in ("realistic_calibrated", "realistic_twoshot"):
         cam = calibrated_camera(cfg)
@@ -168,7 +190,11 @@ def main(n_cal: int = 12, n_test: int = 20, cam_h: float = 500.0, out_json: str 
         "calibration_summary": summarize(run_trials(cal, refs, specs, th, "calibration")),
         "library": [{"part_no": s.part_no, "family": s.family, "material": s.material, "twin_of": s.twin_of,
                      "difference": s.difference, "weight_g": round(refs[s.part_no].weight_g, 1),
-                     "poses": [round(p.prob, 3) for p in refs[s.part_no].poses]} for s in specs_l],
+                     "poses": [round(p.prob, 3) for p in refs[s.part_no].poses]} for s in specs_l] or
+                   [{"part_no": pn, "family": "", "material": r.material, "twin_of": None, "difference": "",
+                     "weight_g": round(r.weight_g, 1), "poses": [round(p.prob, 3) for p in r.poses]}
+                    for pn, r in refs.items()],
+        "source": f"{len(refs)} CAD files (simulated photos)" if cad_dir else "invented parts",
         "trials": [asdict(t) for t in test],
         "seconds_total": round(time.time() - t0, 1),
     }

@@ -66,11 +66,12 @@ def _cad_picture(outline, width: int = 420) -> Image.Image:
 class Station:
     def __init__(self, sim: str | None = "realistic", cad_dir: str | None = None, cam_h: float = 500.0,
                  camera: str | None = None, marker_mm: float = 40.0, seed: int | None = DEMO_SEED,
-                 camera_index: int | str | None = None, scale_port: str | None = None, settle_s: float = 0.6):
+                 camera_index: int | str | None = None, scale_port: str | None = None, settle_s: float = 0.6,
+                 sim_cad: bool = False):
         os.makedirs(OUT, exist_ok=True)
         self.live = camera_index is not None
         self.fake = camera_index == "fake"
-        self.sim = sim if not cad_dir and not self.live else None
+        self.sim = sim if (sim_cad or not cad_dir) and not self.live else None
         self.marker_mm, self.camera = marker_mm, camera
         self.lock = threading.Lock()
         # Repeatable demo: the n-th check of a (sheet, placed part) pair always gets the same simulated photo,
@@ -85,12 +86,19 @@ class Station:
             from .demo import load_library
             from .experiment import CONDITIONS, calibrated_camera
             from .station import StationConfig
-            self.refs = load_library()
-            self.specs = {s.part_no: s for s in library()}
             cond = {"realistic": "realistic_twoshot", "clean": "clean"}[self.sim]
             self.cfg = StationConfig(cam_h=cam_h, **CONDITIONS[cond])
+            if sim_cad and cad_dir:  # simulated photos of the real CAD parts (no camera, no lab)
+                from .experiment import fit_field
+                from .session import load_library as load_real
+                self.refs = load_real(cad_dir, cam_h, os.path.join("out", "cad_library.pkl"))
+                self.cfg = fit_field(self.cfg, self.refs)
+            else:
+                self.refs = load_library()
+                self.specs = {s.part_no: s for s in library()}
             self.cam = calibrated_camera(self.cfg) if self.cfg.k1 else None
-            res = os.path.join("out", "results.json" if cond == "clean" else f"results_{cond}.json")
+            res = os.path.join("out", ("results_cad.json" if sim_cad else "results.json") if cond == "clean"
+                               else (f"results_cad_{cond}.json" if sim_cad else f"results_{cond}.json"))
             self.th = Thresholds(**json.load(open(res))["thresholds"]) if os.path.exists(res) else Thresholds(outline_ok_mm=0.4)
         elif self.fake:  # live flow with the test camera (simulated photos that follow the panel)
             from .demo import load_library
@@ -104,7 +112,7 @@ class Station:
             self.th = Thresholds(**json.load(open(res))["thresholds"]) if os.path.exists(res) else Thresholds(outline_ok_mm=0.4)
         else:
             from .session import load_library as load_real
-            self.refs = load_real(cad_dir, cam_h, os.path.join(OUT, "library.pkl"))
+            self.refs = load_real(cad_dir, cam_h, os.path.join("out", "cad_library.pkl"))
             self.th = Thresholds()
         self.n = 0
         self.settle_s = settle_s

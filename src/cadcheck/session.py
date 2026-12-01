@@ -30,26 +30,61 @@ from .measure import find_marker, outline_from_image
 CAD_EXT = (".step", ".stp", ".stl", ".obj", ".ply")
 
 
+def _build_one(job):
+    pn, path, material, cam_h = job
+    try:
+        return pn, build(pn, load_cad(path), material, cam_h), None
+    except Exception as e:  # one bad file must not stop the other parts
+        return pn, None, f"{type(e).__name__}: {e}"
+
+
+def _signature(cad_dir: str, cam_h: float):
+    """What the cache was built from: folder, camera height and every file's name, size and time."""
+    files = sorted((os.path.basename(p), os.path.getsize(p), int(os.path.getmtime(p)))
+                   for p in glob.glob(os.path.join(cad_dir, "*")) if os.path.isfile(p))
+    return (os.path.abspath(cad_dir), cam_h, tuple(files))
+
+
 def load_library(cad_dir: str, cam_h: float, cache: str):
+    sig = _signature(cad_dir, cam_h)
     if os.path.exists(cache):
-        with open(cache, "rb") as f:
-            lib = pickle.load(f)
-        if all(r.cam_h == cam_h for r in lib.values()):
-            return lib
+        try:
+            with open(cache, "rb") as f:
+                data = pickle.load(f)
+            if isinstance(data, dict) and data.get("signature") == sig:
+                return data["lib"]
+        except Exception:
+            pass  # old or broken cache: rebuild
     mats = {}
     mp = os.path.join(cad_dir, "materials.csv")
     if os.path.exists(mp):
         with open(mp, newline="", encoding="utf-8") as f:
             mats = {r["part_no"]: r["material"] for r in csv.DictReader(f)}
-    lib = {}
+    jobs = []
     for path in sorted(glob.glob(os.path.join(cad_dir, "*"))):
         pn, ext = os.path.splitext(os.path.basename(path))
         if ext.lower() in CAD_EXT:
-            lib[pn] = build(pn, load_cad(path), mats.get(pn, "steel"), cam_h)
+            jobs.append((pn, path, mats.get(pn, "steel"), cam_h))
+    lib = {}
+    if jobs:
+        import time
+        from multiprocessing import Pool, cpu_count
+        t0 = time.time()
+        workers = max(1, min(len(jobs), (cpu_count() or 2) - 1))
+        print(f"building the CAD library: {len(jobs)} files on {workers} cores (once; cached in {cache})", flush=True)
+        with Pool(workers) as pool:
+            for k, (pn, ref, err) in enumerate(pool.imap_unordered(_build_one, jobs), 1):
+                if err:
+                    print(f"  skipped one file: {err}", flush=True)
+                else:
+                    lib[pn] = ref
+                if k % 5 == 0 or k == len(jobs):
+                    print(f"  {k}/{len(jobs)} done, {time.time() - t0:.0f} s", flush=True)
+        lib = dict(sorted(lib.items()))
     if not lib:
         raise SystemExit(f"no CAD files in {cad_dir}")
     with open(cache, "wb") as f:
-        pickle.dump(lib, f)
+        pickle.dump({"signature": sig, "lib": lib}, f)
     return lib
 
 

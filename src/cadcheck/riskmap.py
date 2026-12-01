@@ -110,7 +110,7 @@ def main(cad_dir: str | None = None, cam_h: float = 500.0, out_html: str = "out/
     if cad_dir:
         from .session import load_library
         os.makedirs("out", exist_ok=True)
-        refs = load_library(cad_dir, cam_h, os.path.join("out", "riskmap_library.pkl"))
+        refs = load_library(cad_dir, cam_h, os.path.join("out", "cad_library.pkl"))
         source = f"{len(refs)} CAD files"
     else:
         from .demo import load_library
