@@ -23,14 +23,18 @@ Share all three from each page's Share menu before the meeting.
 | 4 | Measure, compare with CAD | Japanese line 2. “CAD exists before the first part; photos don’t.” | 0:30 |
 | 5 | One station | Scale + LED panel + camera; weight and outline vs CAD, and vs every other CAD. | 0:50 |
 | 6 | What CAD gives | Weight, ways to lie down, outline in mm; no training. | 0:40 |
-| 7 | Four answers + **LIVE** | Run `cadcheck demo` (below). Walk through OK / STOP / STOP / HOLD. | 1:30 |
-| 8 | Results | Clean and realistic photos: 0 of 3,640 wrong accepted every run; 0 right stopped; 96% clean / 94% realistic with two photos (no look-alike twin); 0.23 s per check with 214 CADs. Say “simulation”. | 0:50 |
-| 9 | Honest limits | Blind hole, mirror, flange on edge, glare → HOLD. STOP needs two checks. Lens: checkerboard calibration. | 0:40 |
-| 10 | Two plans | Respectful: both have strengths; score both on same parts; best = both. | 0:40 |
-| 11 | Cost | ≈ ¥50,000, local PC, no cloud. | 0:20 |
-| 12 | Plan | Lab next week → photo check → final test → live demo 6 Jan. | 0:30 |
-| 13 | What we need | CAD for test parts, mixed-up pairs, how much has CAD. | 0:30 |
-| 14 | Close | Japanese line 3. Questions. | 0:20 |
+| 7 | Four answers + **LIVE** | Worker screen (below). OK / STOP / STOP / HOLD. | 1:30 |
+| 8 | What the worker sees | Big OK/HOLD/STOP, reasons in EN + JP, HOLD buttons are logged. | 0:30 |
+| 9 | Results (invented parts) | 0 of 3,640 wrong accepted every run; 94–96% right pass; 0.23 s. Say “simulation”. | 0:40 |
+| 10 | Honest limits | Blind hole, mirror, flange on edge, glare → HOLD. STOP needs two checks. | 0:40 |
+| 11 | Risk map, **your 60 CAD** | 1,770 pairs → 11 look-alike → 8 stopped automatically, 3 to a person. Say why the 3 are held. | 0:50 |
+| 12 | Weight, your 60 CAD | 0.4–14.5 kg; 45 over 3 kg → the 20 kg scale is right; weight alone separates 1,759 of 1,770; 11 pairs need the camera. “Estimate, steel assumed.” | 0:40 |
+| 13 | Simulated station, your parts | 0 wrong of 10,620. Honest: 179/180 right parts held — station too small for their parts → next step: size it. | 0:50 |
+| 14 | Two plans | Respectful: both have strengths; best = both. His 20 kg scale is the right one. | 0:40 |
+| 15 | Cost | Only an LED panel extra (≈ ¥5–10k); scale already requested. | 0:20 |
+| 16 | Plan | Lab photos → size the station → photo check → final test → live demo 6 Jan. | 0:30 |
+| 17 | What we need | Material per part, mixed-up pairs, 2 STEP files again. | 0:30 |
+| 18 | Close | Japanese line 3. Questions. | 0:20 |
 
 ## Live demo (slide 7): the worker screen
 

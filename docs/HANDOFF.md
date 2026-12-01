@@ -74,11 +74,23 @@ Start here in the next chat. Private repo: `ujjin0908-k/kimuraphase2` (team has 
 - Vault: [[North Star - Capstone]] + [[Schedule - Capstone]] created (goal, done list, dated tasks); handover note updated.
 - Pages: status deck (7 slides) https://claude.ai/artifact/6v7UP9Gp3kfZiUpbYrx6aW · weekly report week 9 https://claude.ai/artifact/KeZ6yAd437BgYZN3h7EJ5p · worker screen demo https://claude.ai/artifact/8Z8NxE55ncmk2VNGo3uyUM · risk map https://claude.ai/artifact/LnT5eMUTkk87T1aT8QMrG1 · pitch deck v12 https://claude.ai/artifact/2S5gJZ5vVB1MqBuGf85chU · results v5 https://claude.ai/artifact/KrcKQH9aXgf71Y1jEHiY7s
 
+## Session 7 (1 Dec): Kimura's 62 STEP files, offline on the owner's laptop
+- Lab PC: Windows application control blocks cascadio, gmsh and scipy csgraph DLLs → cannot read STEP there. Work moved to the owner's laptop (offline, CAD stays local).
+- Loader: STEP via cascadio, fallback gmsh; welds face seams (0.001/0.01 mm), rejects patched soups; 60/62 files load (2 not closed solids).
+- Build: library built in parallel, cached per folder signature (`out/cad_library.pkl`, shared by riskmap/bench/station); only the 24 likeliest poses clustered; pose merge 0.25 mm (= one 0.2 mm grid cell; at 0.15 mm rolling poses of tessellated round parts never merged and the lying pose was dropped).
+- New: `cadcheck weights` (CAD weights, scale capacity/resolution, `--measured`), `bench --cad-dir` (simulated station on a real CAD folder, anonymous totals, progress), `station --cad-dir --sim-cad`, `cadcheck screen` (marker/black/checkerboard images for a tablet, no printer).
+- Results on Kimura CAD (60 parts, anonymous; weights assume steel = estimates):
+  - Risk map: 1,770 pairs, 11 look-alike, 8 STOP, 3 HOLD.
+  - Weights: 0.4–14.5 kg, median 4.8 kg; 45/60 over 3 kg → EK30KL dropped, M20K (20 kg × 10 g) fits; weight alone separates 1,759/1,770 pairs (0.1 g adds 1).
+  - Bench (realistic two-shot, cal 1 / test 3): wrong accepted 0/10,620; right parts OK 1 / HOLD 179 / STOP 0.
+- shortcut: simulated station is sized for small parts (160 × 240 mm at 0.1 mm/px); Kimura parts force ~0.21 mm/px → 2–4 mm outline error → HOLD. Upgrade: size the field/camera for the parts and scale the outline limit with resolution, then re-run bench.
+- Decks updated: pitch (risk map, weights, real-CAD bench slide 13, cost, need, plan, Fuke row) and status deck; pitch-script flow table renumbered (18 slides).
+
 ## Next
-1. Lab: run `cadcheck riskmap --cad-dir <Kimura CAD>` (totals only for the pitch)
-1. Level B on lab PC (Mon–Tue): follow `docs/levelB-checklist.md`; try the worker screen in real mode with the lab photos.
-2. Prepare the Wednesday pitch (2–3 Japanese lines; show results page + live `cadcheck` run).
-3. Ask Prof. for scale + backlight; Kimura questions (CAD count/format, CAD for lab parts).
+1. Wed 2 Dec pitch: worker screen demo with invented parts (`cadcheck station`), real-CAD slides 11–13.
+2. Size the station for Kimura's parts (field, camera, outline limit vs mm/px); re-run bench on the 60 CAD.
+3. Lab photos of real parts (no printer: `cadcheck screen` images on the tablet); weigh parts; materials from Kimura.
+4. Re-export the 2 STEP files that are not closed solids.
 
 ## Rules
 See `CLAUDE.md`. No Kimura data in the repo; estimates labelled; wrong parts accepted = 0; update the vault "Artifacts & Handover" note at session end.
