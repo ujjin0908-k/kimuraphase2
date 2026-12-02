@@ -86,11 +86,20 @@ Start here in the next chat. Private repo: `ujjin0908-k/kimuraphase2` (team has 
 - shortcut: simulated station is sized for small parts (160 × 240 mm at 0.1 mm/px); Kimura parts force ~0.21 mm/px → 2–4 mm outline error → HOLD. Upgrade: size the field/camera for the parts and scale the outline limit with resolution, then re-run bench.
 - Decks updated: pitch (risk map, weights, real-CAD bench slide 13, cost, need, plan, Fuke row) and status deck; pitch-script flow table renumbered (18 slides).
 
+## Session 8 (2 Dec): pitch day — deck rework, materials, walkthrough
+- Pitch deck (https://claude.ai/artifact/2S5gJZ5vVB1MqBuGf85chU) reworked to 13 slides: cover → this week's result (Kimura 60 CAD) → what it adds to Fuke → workflow (sheet → camera → match → CAD → weigh → backlight photo → decide) → LED panel → setup (marker, checkerboard, camera height) → 3D walkthrough → live worker screen → risk map (pairs explained) → weights (steel/aluminium range) → safe but too careful (bench) → why no turntable → close. Green palette (guess at KUAS; real mid-term template not seen). No "you/your". The owner removed the next-steps slide. 12 earlier slides saved in `docs/pitch-backup-slides/`.
+- Framing: Fuke's camera + scale name the part; the CAD check adds the reference (expected weight + outline in mm from the sheet part's CAD, no reference weighing, twin search → HOLD). Fuke also weighs: not a new signal, the CAD reference is.
+- Aluminium worst case (all 60 as aluminium): 0.15–5.0 kg, 16 over 3 kg; M20K cannot separate 17 pairs (steel 11), 0.1 g scale 10 (both) → weight separates 1,753–1,759 of 1,770.
+- New: `cadcheck materials --pdf <sheets> --cad-dir <CAD> [--write]` reads JIS material codes from the sheet PDFs' text layer (local, anonymous totals), writes materials.csv; cast_iron density added; pypdf dependency. Not yet run on Kimura's PDFs (owner to run; unknown whether sheets carry 材質 or are scans).
+- Worker screen restyled (plant HMI look, system fonts, offline). 3D walkthrough https://claude.ai/artifact/PKV3SKFLP2YSyNND2XgXzC (numbers match the worker screen, Japanese, offline copy `docs/station-walkthrough.html`).
+- LED panel: Amazon JP LED tracing table A3 (匠彩 / Shosai, stepless dimming, USB) chosen; thin acrylic → glass/acrylic sheet on top for heavy parts; printed ruler border must stay outside the frame.
+- Open: Fuke's weight reference (table/CAD vs weighed sample?) decides how strong "no reference weighing" is; owner's own turntable reasons (slide built from data); 2 STEP files not closed; materials per part; station sizing for large parts (shortcut from session 7); real mid-term template.
+
 ## Next
-1. Wed 2 Dec pitch: worker screen demo with invented parts (`cadcheck station`), real-CAD slides 11–13.
-2. Size the station for Kimura's parts (field, camera, outline limit vs mm/px); re-run bench on the 60 CAD.
-3. Lab photos of real parts (no printer: `cadcheck screen` images on the tablet); weigh parts; materials from Kimura.
-4. Re-export the 2 STEP files that are not closed solids.
+1. Lab with real parts: LED panel (or tablet), marker + checkerboard (print or `cadcheck screen`), camera height, two photos per placement, weigh 3×; `cadcheck session`.
+2. Run `cadcheck materials` on the sheet PDFs; if found, `--write` and rerun weights/riskmap; update slides 2 and 10.
+3. Size the station for Kimura's parts (field/camera, outline limit vs mm/px); rerun bench on the 60 CAD.
+4. Ask Fuke how his weight check gets its reference; ask Kimura for materials and 2 STEP re-exports.
 
 ## Rules
 See `CLAUDE.md`. No Kimura data in the repo; estimates labelled; wrong parts accepted = 0; update the vault "Artifacts & Handover" note at session end.

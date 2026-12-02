@@ -18,20 +18,20 @@ Share all three from each page's Share menu before the meeting.
 | # | Slide | Say (short) | Time |
 |---|---|---|---|
 | 1 | Cover: Is it really the part on the sheet? | Japanese line 1. | 0:20 |
-| 2 | This week's result | 60 Kimura CAD files: 1,770 pairs (each vs every other), weight separates 1,759; 11 look-alike → 8 stopped automatically, 3 to a person; 0 wrong of 10,620 simulated. Steel assumed. | 0:50 |
-| 3 | What it adds to Fuke | His camera + scale name the part; the CAD sets what to expect: no reference weighing, outline in mm, twin search. | 0:50 |
+| 2 | This week's result | 60 Kimura CAD: 1,770 pairs; weight separates ≥1,753 (steel or aluminium); 11 look-alike → 8 stopped, 3 to a person; 0 wrong of 10,620 simulated. | 0:50 |
+| 3 | What it adds to Fuke | His camera + scale name the part; the CAD sets what to expect. | 0:50 |
 | 4 | Workflow | Sheet → camera → match → CAD → weigh → backlight photo → decide and log. | 0:50 |
-| 5 | LED panel | Shadow instead of shiny metal: mm edges, no glare (86→94%), holes light up. | 0:40 |
-| 6 | One check, step by step | Walkthrough, look-alike case → STOP. | 0:40 |
-| 7 | **LIVE** worker screen | `cadcheck station`: OK / STOP / STOP / HOLD (table below). | 1:30 |
-| 8 | Risk map, Kimura CAD | How the pairs are counted; why the 3 are held. | 0:40 |
-| 9 | Weight, Kimura CAD | 0.4–14.5 kg; 20 kg scale is right; aluminium range if asked. | 0:30 |
-| 10 | Simulated station, Kimura parts | Safe (0 of 10,620) but too careful (179/180 held): camera must be sized for big parts. | 0:40 |
-| 11 | Why no turntable | Weight + outline already separate all but 3 pairs; heavy parts; glare; Fuke's hand turn shows the sides. | 0:30 |
-| 12 | Next steps and requests | Lab this week; material per part, mixed-up pairs, 2 STEP files. | 0:30 |
-| 13 | Close | Japanese line 3. Questions. Backup slides follow. | 0:20 |
+| 5 | LED panel | Shadow instead of shiny metal. | 0:40 |
+| 6 | Setup | Marker = ruler for the camera; checkerboard straightens the lens; measure camera height once. | 0:30 |
+| 7 | One check, step by step | Walkthrough, look-alike → STOP. | 0:40 |
+| 8 | **LIVE** worker screen | `cadcheck station` (table below). | 1:30 |
+| 9 | Risk map | How the pairs are counted; why the 3 are held. | 0:40 |
+| 10 | Weight | 20 kg scale fits; steel–aluminium range. | 0:30 |
+| 11 | Safe, but too careful | 0 of 10,620 wrong; 179/180 held: size the camera for big parts. | 0:40 |
+| 12 | Why no turntable | Weight + outline separate all but 3 pairs; heavy parts; glare; Fuke's hand turn. | 0:30 |
+| 13 | Close | Japanese line 3. Questions. | 0:20 |
 
-## Live demo (slide 7): the worker screen
+## Live demo (slide 8): the worker screen
 
 Start it before the meeting, open http://localhost:8765 in a full-screen browser (F11):
 
