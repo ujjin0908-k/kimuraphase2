@@ -14,7 +14,7 @@ import trimesh
 from .match import Match, Outline, aligned_distance, outline_distance
 from .raster import silhouette
 
-DENSITY = {"steel": 7.85, "stainless": 7.93, "aluminium": 2.70, "brass": 8.50}  # g/cm3
+DENSITY = {"steel": 7.85, "stainless": 7.93, "aluminium": 2.70, "brass": 8.50, "cast_iron": 7.20}  # g/cm3
 GRID_MM = 0.2  # matching grid resolution
 
 

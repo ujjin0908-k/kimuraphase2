@@ -61,6 +61,9 @@ def main(argv=None):
     we = sub.add_parser("weights", help="CAD weights, weight range and which scale can tell the parts apart")
     we.add_argument("--cad-dir", required=True); we.add_argument("--measured", help="CSV part_no,weight_g of real weighings")
     we.add_argument("--out", default="out/weights.csv")
+    ma = sub.add_parser("materials", help="material per part number from the instruction-sheet PDFs (local)")
+    ma.add_argument("--pdf", required=True, help="a PDF or a folder of PDFs"); ma.add_argument("--cad-dir", required=True)
+    ma.add_argument("--write", action="store_true", help="save <cad-dir>/materials.csv")
     sc_ = sub.add_parser("screen", help="no printer: full-screen marker / black / checkerboard images for a tablet")
     sc_.add_argument("--w", type=int, required=True, help="screen width in pixels"); sc_.add_argument("--h", type=int, required=True)
     sc_.add_argument("--out-dir", default="out/screen")
@@ -143,6 +146,9 @@ def main(argv=None):
     elif a.cmd == "weights":
         from .weights import main as weights
         weights(a.cad_dir, a.measured, a.out)
+    elif a.cmd == "materials":
+        from .materials import main as materials
+        materials(a.pdf, a.cad_dir, a.write)
     elif a.cmd == "screen":
         from .screen import write as screen
         screen(a.w, a.h, a.out_dir)
