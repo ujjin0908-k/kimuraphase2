@@ -17,27 +17,21 @@ Share all three from each page's Share menu before the meeting.
 
 | # | Slide | Say (short) | Time |
 |---|---|---|---|
-| 1 | Cover | Japanese line 1. “A working system that checks every part against its CAD.” | 0:20 |
-| 2 | Your two questions | “Everything today answers your two questions; the second is the hard one.” | 0:30 |
-| 3 | Why it’s hard | Near-twins, high mix, new parts, shiny metal → need a reference every part has. | 0:40 |
-| 4 | Measure, compare with CAD | Japanese line 2. “CAD exists before the first part; photos don’t.” | 0:30 |
-| 5 | One station | Scale + LED panel + camera; weight and outline vs CAD, and vs every other CAD. | 0:50 |
-| 6 | What CAD gives | Weight, ways to lie down, outline in mm; no training. | 0:40 |
-| 7 | One check, step by step | Play the 3D walkthrough (STOP case): place → weigh → two photos → CAD edge → verdict. https://claude.ai/artifact/PKV3SKFLP2YSyNND2XgXzC | 0:40 |
-| 8 | Four answers + **LIVE** | Worker screen (below). OK / STOP / STOP / HOLD. | 1:30 |
-| 9 | What the worker sees | Big OK/HOLD/STOP, reasons in EN + JP, HOLD buttons are logged. | 0:30 |
-| 10 | Results (invented parts) | 0 of 3,640 wrong accepted every run; 94–96% right pass; 0.23 s. Say “simulation”. | 0:40 |
-| 11 | Honest limits | Blind hole, mirror, flange on edge, glare → HOLD. STOP needs two checks. | 0:40 |
-| 12 | Risk map, **your 60 CAD** | 1,770 pairs → 11 look-alike → 8 stopped automatically, 3 to a person. Say why the 3 are held. | 0:50 |
-| 13 | Weight, your 60 CAD | 0.4–14.5 kg; 45 over 3 kg → the 20 kg scale is right; weight alone separates 1,759 of 1,770; 11 pairs need the camera. “Estimate, steel assumed.” | 0:40 |
-| 14 | Simulated station, your parts | 0 wrong of 10,620. Honest: 179/180 right parts held — station too small for their parts → next step: size it. | 0:50 |
-| 15 | Two plans | Respectful: both have strengths; best = both. His 20 kg scale is the right one. | 0:40 |
-| 16 | Cost | Only an LED panel extra (≈ ¥5–10k); scale already requested. | 0:20 |
-| 17 | Plan | Lab photos → size the station → photo check → final test → live demo 6 Jan. | 0:30 |
-| 18 | What we need | Material per part, mixed-up pairs, 2 STEP files again. | 0:30 |
-| 19 | Close | Japanese line 3. Questions. | 0:20 |
+| 1 | Cover: Is it really the part on the sheet? | Japanese line 1. | 0:20 |
+| 2 | This week's result | 60 Kimura CAD files: 1,770 pairs (each vs every other), weight separates 1,759; 11 look-alike → 8 stopped automatically, 3 to a person; 0 wrong of 10,620 simulated. Steel assumed. | 0:50 |
+| 3 | What it adds to Fuke | His camera + scale name the part; the CAD sets what to expect: no reference weighing, outline in mm, twin search. | 0:50 |
+| 4 | Workflow | Sheet → camera → match → CAD → weigh → backlight photo → decide and log. | 0:50 |
+| 5 | LED panel | Shadow instead of shiny metal: mm edges, no glare (86→94%), holes light up. | 0:40 |
+| 6 | One check, step by step | Walkthrough, look-alike case → STOP. | 0:40 |
+| 7 | **LIVE** worker screen | `cadcheck station`: OK / STOP / STOP / HOLD (table below). | 1:30 |
+| 8 | Risk map, Kimura CAD | How the pairs are counted; why the 3 are held. | 0:40 |
+| 9 | Weight, Kimura CAD | 0.4–14.5 kg; 20 kg scale is right; aluminium range if asked. | 0:30 |
+| 10 | Simulated station, Kimura parts | Safe (0 of 10,620) but too careful (179/180 held): camera must be sized for big parts. | 0:40 |
+| 11 | Why no turntable | Weight + outline already separate all but 3 pairs; heavy parts; glare; Fuke's hand turn shows the sides. | 0:30 |
+| 12 | Next steps and requests | Lab this week; material per part, mixed-up pairs, 2 STEP files. | 0:30 |
+| 13 | Close | Japanese line 3. Questions. Backup slides follow. | 0:20 |
 
-## Live demo (slide 8): the worker screen
+## Live demo (slide 7): the worker screen
 
 Start it before the meeting, open http://localhost:8765 in a full-screen browser (F11):
 
