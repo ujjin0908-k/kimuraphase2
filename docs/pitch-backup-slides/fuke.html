@@ -1,0 +1,22 @@
+<section id="fuke">
+<div class="head">
+<p class="eyebrow">Side by side</p>
+<h2>Recognition and verification</h2>
+<p class="jp">チーム内の2つの案：それぞれの強み</p>
+</div>
+<table class="tight">
+<tr class="headrow"><th style="width:40%;">Check</th><th style="width:30%;">CAD station (this plan)</th><th style="width:30%;">Hand-turned video</th></tr>
+<tr><td>Near-twins a few mm apart</td><td class="yes">Strong: measured in mm</td><td class="mid">Harder: size only within ±25%</td></tr>
+<tr><td>Shiny, oily metal</td><td class="yes">Strong: shadow ignores shine</td><td class="mid">Glare changes per frame</td></tr>
+<tr><td>Features on the other sides</td><td class="mid">Weak: goes to HOLD</td><td class="yes">Strong: sees every side</td></tr>
+<tr><td>Same result every time</td><td class="yes">Fixed station</td><td class="mid">Depends on the hand</td></tr>
+<tr><td>Extra hardware</td><td class="mid">LED panel, about ¥5–10k</td><td class="yes">None</td></tr>
+<tr><td>Measured on look-alikes (sim)</td><td class="yes">0 wrong of 8,736 · 66% pass</td><td class="mid">12% confidently wrong (1 photo)</td></tr>
+</table>
+<div class="rulebox">
+<p class="rule">Together: a part is packed only when both agree.</p>
+<p class="jp">最も強いのは両方の組み合わせ：両方が一致した時だけ合格。</p>
+</div>
+<p class="foot">Overlap ranking reimplemented from its description, same 672 simulated photos; designed for video, so it sees more sides in practice</p>
+<aside>Our team has two plans. Fuke’s turns the part by hand in front of a camera, so it sees every side. Ours measures the part in millimetres against its CAD, so it catches near-twins and ignores shine. They are strong in different places. On our look-alike test set, overlap ranking from one photo named the wrong part with confidence in 12% of photos, mostly size differences it cannot see; averaging 24 frames removes that but answers question-mark for about 80% of parts. The CAD check accepted no wrong part in 8,736 tries. Fair caveat: his system uses video, which shows more sides. We propose to score both on the same real parts, and the strongest final system likely uses both.</aside>
+</section>

@@ -1,0 +1,16 @@
+<section id="demo">
+<div class="head">
+<p class="eyebrow">What the station sees · simulation</p>
+<h2>Four parts, four answers</h2>
+<p class="jp">判定例：シミュレーション上のステーション</p>
+</div>
+<div class="shots">
+<div class="shot in" style="--i:1;"><img src="/_blob/38b337112f9314c72fa5eee1302d154e" alt="Shaft silhouette with the CAD outline in blue fitting all edges"><div class="pillrow"><p class="pill ok">OK</p><p class="jps">合格</p></div><p class="cap">Right part</p><p class="sub">Outline within 0.28 mm, weight within 0.1 g</p></div>
+<div class="shot in" style="--i:2;"><img src="/_blob/53c89971021915560d40403bb2a24bdf" alt="Shaft silhouette with the CAD outline, red where the step is 3 mm off"><div class="pillrow"><p class="pill stop">STOP</p><p class="jps">停止</p></div><p class="cap">Step 3 mm longer</p><p class="sub">Outline off by 2.9 mm (red edge)</p></div>
+<div class="shot in" style="--i:3;"><img src="/_blob/da669da7d0acb2910c61b063a46ccc98" alt="Shaft silhouette matching the CAD outline exactly"><div class="pillrow"><p class="pill stop">STOP</p><p class="jps">停止</p></div><p class="cap">Same shape, aluminium</p><p class="sub">138 g vs 401 g expected</p></div>
+<div class="shot in" style="--i:4;"><img src="/_blob/04713dfec46bb89133b9bb7dda86ff00" alt="Bracket silhouette matching the outline of its mirror-image twin"><div class="pillrow"><p class="pill hold">HOLD</p><p class="jps">保留</p></div><p class="cap">Mirror-image bracket</p><p class="sub">Two CADs fit: a person decides</p></div>
+</div>
+<p class="foot">Dark: measured shadow · blue: CAD edge agrees · red: off by more than 1 mm</p>
+<aside>LIVE DEMO HERE: run “cadcheck demo” in the terminal. Six checks, each under a second.
+Left to right: the right part passes. The near-twin with a step 3 mm longer is stopped by the outline: the red edge shows it. The aluminium copy has the identical shape, but weighs a third: stopped by the scale. The mirror-image bracket really looks the same from above, so the system does not guess: it holds the part for a person.</aside>
+</section>

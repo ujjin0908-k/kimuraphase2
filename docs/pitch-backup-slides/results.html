@@ -1,0 +1,23 @@
+<section id="results" class="dark">
+<div class="head">
+<p class="eyebrow">Results · simulated station, clean and realistic</p>
+<h2>0 wrong parts passed, clean or messy</h2>
+<p class="jp">写真が悪条件でも、誤った部品の合格はゼロ</p>
+</div>
+<div class="row" style="align-items:stretch;">
+<div class="hero in" style="--i:1;">
+<p class="n">0</p>
+<p class="t">wrong parts accepted, out of 3,640 tries in each station</p>
+<p class="j">誤った部品の合格：各3,640回中 0回</p>
+</div>
+<div class="stats in" style="--i:2;">
+<div class="stat"><p class="n">0 of 280</p><p class="t">right parts stopped, in both stations</p><p class="j">正しい部品の停止：0件</p></div>
+<div class="stat"><p class="n">96% · 94%</p><p class="t">right parts passed, clean · realistic with two photos (no look-alike twin)</p><p class="j">正しい部品の合格率</p></div>
+<div class="stat" style="border-bottom:none;"><p class="n">0.23 s</p><p class="t">per check with 214 CADs in the library (8.6 s without weight-first)</p><p class="j">1個あたりの判定時間</p></div>
+</div>
+</div>
+<p class="foot">Realistic: glare, burrs, chamfers, dust, oil, JPEG, paper marker, webcam lens · 14 invented CAD parts · not yet real parts</p>
+<aside>Two simulated stations. The clean one, and a realistic one with glare on shiny tops, burrs, rounded edges, dust and oil on the panel, JPEG compression, a paper marker and a webcam lens that bends the picture. In every run, zero wrong parts were accepted in 3,640 tries, and no right part was ever stopped.
+Messy photos first sent more right parts to a person: 86% passed. The cause was glare that looks like a hole. The fix: take a second photo with the panel switched off and subtract it; room-light reflections cancel. With two photos, 94% pass, close to the clean 96%.
+Speed: we check the weight first and only compare outlines with CADs whose weight also fits. With 214 CADs in the library a check takes 0.23 seconds instead of 8.6, with the same answers. Real parts are next week.</aside>
+</section>

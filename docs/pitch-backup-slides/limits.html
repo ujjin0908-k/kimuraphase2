@@ -1,0 +1,21 @@
+<section id="limits">
+<div class="head">
+<p class="eyebrow">Honest limits</p>
+<h2>When it cannot tell, it asks a person</h2>
+<p class="jp">判断できない時は、人に確認する</p>
+</div>
+<table class="tight">
+<tr class="headrow"><th style="width:34%;">Case</th><th style="width:42%;">Why</th><th style="width:24%;">What it does</th></tr>
+<tr><td>Blind hole on the top face</td><td>Hidden from the shadow, lighter than the weight tolerance</td><td class="mid">HOLD</td></tr>
+<tr><td>Mirror-image part</td><td>Same outline and same weight</td><td class="mid">HOLD</td></tr>
+<tr><td>Flange standing on its edge</td><td>Holes are not visible from above</td><td class="mid">HOLD</td></tr>
+<tr><td>Glare on a shiny top</td><td>A white reflection can look like a hole</td><td>Fixed: second photo, panel off</td></tr>
+<tr><td>A bending lens</td><td>Shifts edges near the picture border</td><td>Checkerboard calibration</td></tr>
+</table>
+<div class="rulebox">
+<p class="rule">Unsure → a person decides. Never a guess.</p>
+<p class="jp">迷ったら人が判断する。推測はしない。</p>
+</div>
+<p class="foot">26C04 · CAD part check · STOP needs two checks against the CAD; one alone gives HOLD</p>
+<aside>Here is what it cannot see: a blind hole on the top face, a mirror-image part, a flange standing on its edge. Realistic photos added glare, which can look like a hole; a second photo with the panel off removes it. In every such case the system holds the part instead of guessing; a STOP needs two checks against the CAD, so a bad photo alone never stops a right part. Lens bending is fixed by a one-time calibration with a printed checkerboard. The next module compares a top photo with CAD renders, aimed exactly at these cases.</aside>
+</section>
