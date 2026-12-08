@@ -95,11 +95,17 @@ Start here in the next chat. Private repo: `ujjin0908-k/kimuraphase2` (team has 
 - LED panel: Amazon JP LED tracing table A3 (匠彩 / Shosai, stepless dimming, USB) chosen; thin acrylic → glass/acrylic sheet on top for heavy parts; printed ruler border must stay outside the frame.
 - Open: Fuke's weight reference (table/CAD vs weighed sample?) decides how strong "no reference weighing" is; owner's own turntable reasons (slide built from data); 2 STEP files not closed; materials per part; station sizing for large parts (shortcut from session 7); real mid-term template.
 
+## Session 8, after the pitch (2–8 Dec)
+- Risk map pages: demo (74 invented parts) https://claude.ai/artifact/LnT5eMUTkk87T1aT8QMrG1 ; Kimura's own map is only on the owner's laptop (`out\riskmap.html`, part numbers inside: never upload, email, OneDrive or chat).
+- Sharing with teammates: options given — show in person; an anonymised copy (part numbers → P01–P60) via a `riskmap --anonymous` option (not built yet, owner to decide); full copy only by USB/in person with supervisor or Kimura OK.
+- No code changes since `6b4ca8b`. Lab results, materials run and pitch feedback not recorded here yet.
+
 ## Next
 1. Lab with real parts: LED panel (or tablet), marker + checkerboard (print or `cadcheck screen`), camera height, two photos per placement, weigh 3×; `cadcheck session`.
 2. Run `cadcheck materials` on the sheet PDFs; if found, `--write` and rerun weights/riskmap; update slides 2 and 10.
 3. Size the station for Kimura's parts (field/camera, outline limit vs mm/px); rerun bench on the 60 CAD.
 4. Ask Fuke how his weight check gets its reference; ask Kimura for materials and 2 STEP re-exports.
+5. Decide how to share the Kimura risk map with the team (build `riskmap --anonymous` if option 2).
 
 ## Rules
 See `CLAUDE.md`. No Kimura data in the repo; estimates labelled; wrong parts accepted = 0; update the vault "Artifacts & Handover" note at session end.
