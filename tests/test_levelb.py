@@ -80,3 +80,16 @@ def test_lens_calibration_recovers_distortion():
     assert cam["rms_px"] < 0.5
     assert abs(cam["dist"][0] - (-0.15)) < 0.03
     assert abs(cam["K"][0][0] - K[0, 0]) / K[0, 0] < 0.02
+
+
+def test_weight_link_rules(tmp_path, monkeypatch):
+    from cadcheck.link import WeightLink
+    monkeypatch.chdir(tmp_path)
+    lk = WeightLink("", step_g=10.0, weights={"A": 401.2, "B": 406.0, "C": 900.0})
+    assert lk.check("C", "C", 902.0)["verdict"] == "OK"            # fits, no other CAD near
+    assert lk.check("A", "A", 402.0)["verdict"] == "HOLD"           # B's weight fits too
+    assert lk.check("A", "B", 401.0)["verdict"] == "STOP"           # camera disagrees with the sheet
+    assert lk.check("C", "C", 800.0)["verdict"] == "STOP"           # far off (> 5 x 14.5 g)
+    assert lk.check("C", "C", 880.0)["verdict"] == "HOLD"           # off, not far
+    assert lk.check("X", None, 100.0)["verdict"] == "HOLD"          # no CAD
+    assert (tmp_path / "out" / "link_log.csv").exists()

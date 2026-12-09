@@ -61,6 +61,13 @@ def main(argv=None):
     we = sub.add_parser("weights", help="CAD weights, weight range and which scale can tell the parts apart")
     we.add_argument("--cad-dir", required=True); we.add_argument("--measured", help="CSV part_no,weight_g of real weighings")
     we.add_argument("--out", default="out/weights.csv")
+    lk = sub.add_parser("link", help="weight-only link for Fuke's recognition: local HTTP POST /check")
+    lk.add_argument("--cad-dir", required=True); lk.add_argument("--step-g", type=float, default=10.0, help="scale step (M20K: 10)")
+    lk.add_argument("--scale-port", help="serial port of the scale (e.g. COM3); else weight_g must be sent")
+    lk.add_argument("--port", type=int, default=8770); lk.add_argument("--lan", action="store_true", help="accept calls from other PCs")
+    wg = sub.add_parser("weigh", help="one weight-only check: sheet part vs recognized part vs scale")
+    wg.add_argument("--cad-dir", required=True); wg.add_argument("--sheet", required=True); wg.add_argument("--recognized")
+    wg.add_argument("--weight", type=float); wg.add_argument("--scale-port"); wg.add_argument("--step-g", type=float, default=10.0)
     ma = sub.add_parser("materials", help="material per part number from the instruction-sheet PDFs (local)")
     ma.add_argument("--pdf", required=True, help="a PDF or a folder of PDFs"); ma.add_argument("--cad-dir", required=True)
     ma.add_argument("--write", action="store_true", help="save <cad-dir>/materials.csv")
@@ -146,6 +153,15 @@ def main(argv=None):
     elif a.cmd == "weights":
         from .weights import main as weights
         weights(a.cad_dir, a.measured, a.out)
+    elif a.cmd == "link":
+        from .link import WeightLink, serve
+        serve(WeightLink(a.cad_dir, a.step_g, a.scale_port), a.port, "0.0.0.0" if a.lan else "127.0.0.1")
+    elif a.cmd == "weigh":
+        import json as _json
+        from .link import WeightLink
+        r = WeightLink(a.cad_dir, a.step_g, a.scale_port).check(a.sheet, a.recognized, a.weight)
+        print(f"{r['verdict']}  " + " | ".join(r["reasons"]))
+        print(_json.dumps({k: r[k] for k in ("weight_g", "expected_g", "tolerance_g", "deviation_g")}))
     elif a.cmd == "materials":
         from .materials import main as materials
         materials(a.pdf, a.cad_dir, a.write)
