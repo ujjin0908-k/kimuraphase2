@@ -367,23 +367,34 @@ def counts(pairs: list[dict], n_parts: int) -> dict:
     return {"parts": n_parts, "pairs": n_parts * (n_parts - 1) // 2, "lookalike": len(pairs), **c}
 
 
+def _put(path: Path, text: str) -> None:
+    """Write via a temp file and swap it in, so a reader never sees a half-written file."""
+    import os
+    tmp = path.with_name(path.name + ".tmp")
+    with open(tmp, "w", encoding="utf-8", newline="") as fh:   # newline="": CSV keeps its own line ends on Windows
+        fh.write(text)
+    os.replace(tmp, path)
+
+
 def write(pairs: list[dict], rows: list[dict], out_dir: str | Path, step_g: float | None, source: str) -> dict:
+    import io
     out_dir = Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
-    with open(out_dir / "spinrisk.csv", "w", newline="", encoding="utf-8") as f:
-        w = csv.DictWriter(f, fieldnames=["a", "b", "tier", "scale", "weight_a_g", "weight_b_g", "weight_diff_g",
-                                          "weight_tol_g", "camera", "check"])
-        w.writeheader()
-        for p in pairs:
-            w.writerow({**p, "check": " | ".join(p["check"])})
-    (out_dir / "lookalikes.json").write_text(json.dumps(lookalikes(pairs, rows), indent=1, ensure_ascii=False), encoding="utf-8")
+    f = io.StringIO(newline="")
+    w = csv.DictWriter(f, fieldnames=["a", "b", "tier", "scale", "weight_a_g", "weight_b_g", "weight_diff_g",
+                                      "weight_tol_g", "camera", "check"])
+    w.writeheader()
+    for p in pairs:
+        w.writerow({**p, "check": " | ".join(p["check"])})
+    _put(out_dir / "spinrisk.csv", f.getvalue())
+    _put(out_dir / "lookalikes.json", json.dumps(lookalikes(pairs, rows), indent=1, ensure_ascii=False))
     c = counts(pairs, len(rows))
     fam = families(pairs)
     c.update(families=len(fam), largest_family=max((len(f) for f in fam), default=0),
              parts_in_families=sum(len(f) for f in fam), step_g=step_g)
-    (out_dir / "families.json").write_text(json.dumps(fam, indent=1, ensure_ascii=False), encoding="utf-8")
-    (out_dir / "spinrisk_summary.json").write_text(json.dumps({**c, "source": source}, indent=1), encoding="utf-8")
-    (out_dir / "spinrisk.html").write_text(render(pairs, c, step_g, source), encoding="utf-8")
+    _put(out_dir / "families.json", json.dumps(fam, indent=1, ensure_ascii=False))
+    _put(out_dir / "spinrisk.html", render(pairs, c, step_g, source))
+    _put(out_dir / "spinrisk_summary.json", json.dumps({**c, "source": source}, indent=1))   # last: marks the set complete
     return c
 
 
