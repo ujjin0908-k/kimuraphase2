@@ -214,14 +214,16 @@ def differences(a: dict, b: dict) -> list[str]:
     return out
 
 
-def pair(a: dict, b: dict, step_g: float, density: float = DENSITY) -> dict | None:
-    """None if the camera tells them apart by size/shape; else the pair's row."""
+def pair(a: dict, b: dict, step_g: float | None, density: float = DENSITY) -> dict | None:
+    """None if the camera tells them apart by size/shape; else the pair's row. step_g None = no scale."""
     alike, why = camera_lookalike(a, b)
     if not alike:
         return None
     wa, wb = weight_g(a, density), weight_g(b, density)
     diffs = differences(a, b)
-    if wa is None or wb is None:
+    if step_g is None:
+        w_state, dw, tol, wa, wb = "none", None, None, None, None
+    elif wa is None or wb is None:
         w_state, dw, tol = "unknown", None, None
     else:
         dw = wb - wa
@@ -234,9 +236,36 @@ def pair(a: dict, b: dict, step_g: float, density: float = DENSITY) -> dict | No
             "scale": w_state, "tier": tier, "check": diffs}
 
 
-def build(rows: list[dict], step_g: float = 10.0, density: float = DENSITY) -> list[dict]:
+def build(rows: list[dict], step_g: float | None = 10.0, density: float = DENSITY) -> list[dict]:
     out = [p for a, b in itertools.combinations(rows, 2) if (p := pair(a, b, step_g, density))]
     out.sort(key=lambda r: (TIERS.index(r["tier"]), r["a"], r["b"]))
+    return out
+
+
+def families(pairs: list[dict]) -> list[list[str]]:
+    """Look-alike families: parts linked by look-alike pairs (connected groups), largest first."""
+    parent: dict[str, str] = {}
+
+    def root(x):
+        while parent.setdefault(x, x) != x:
+            parent[x] = parent[parent[x]]
+            x = parent[x]
+        return x
+    for p in pairs:
+        parent[root(p["a"])] = root(p["b"])
+    groups: dict[str, list[str]] = {}
+    for x in parent:
+        groups.setdefault(root(x), []).append(x)
+    return sorted((sorted(g) for g in groups.values()), key=lambda g: (-len(g), g[0]))
+
+
+def group_for(look: dict, seeds: list[str]) -> list[str]:
+    """Candidates for one clip: the seed parts (best outline matches) and each one's look-alikes, seeds first."""
+    out: list[str] = []
+    for s in seeds:
+        for p in [s] + [r["part"] for r in (look.get(s) or {}).get("rivals", [])]:
+            if p in look and p not in out:
+                out.append(p)
     return out
 
 
@@ -271,13 +300,15 @@ def describe(entry: dict, measured_g: float | None = None) -> str:
     if not entry["rivals"]:
         lines.append("No CAD part looks like it to the camera: size and shape already separate it.")
     for r in entry["rivals"]:
-        w = ""
+        w = "same size and shape to the camera"
         if r["weight_g"] is not None:
             w = f"CAD weight A {r['weight_g']:.0f} g vs B {r['rival_weight_g']:.0f} g (estimate, steel)"
             if measured_g is not None:
                 w += f"; scale reads {measured_g:.0f} g"
         chk = "; ".join(r["check"]) or "nothing the camera resolves differs"
         lines.append(f"- {r['part']}: {w}. Check in the video: {chk}.")
+    if entry["rivals"] and all(r["weight_g"] is None for r in entry["rivals"]):
+        lines.insert(1, "(no scale: weight is not used)")
     lines.append("Confirm the features of your choice in the video. If the video shows a feature your choice does not have "
                  "(or lacks one it clearly has) and no look-alike has it either, the answer is \"none\".")
     return "\n".join(lines)
@@ -312,13 +343,31 @@ def check_runs(pairs: list[dict], answers: list[dict]) -> dict:
     return s
 
 
+def group_coverage(look: dict, clips: list[dict], seeds: int = 3) -> dict:
+    """clips: [{truth, cutouts}] with <cutouts>/match.json (outline scores). Would group search keep the right part?"""
+    rows = []
+    for c in clips:
+        t = (c.get("truth") or "").strip()
+        m = Path(c.get("cutouts") or "") / "match.json"
+        if not t or t.lower().startswith("none") or not m.exists():
+            continue
+        best = sorted(json.loads(m.read_text(encoding="utf-8")).get("rows", []), key=lambda r: -r["mean"])
+        g = group_for(look, [r["cad"] for r in best[:seeds]])
+        rows.append({"id": c.get("id"), "in_group": t in g, "size": len(g),
+                     "outline_rank": next((i + 1 for i, r in enumerate(best) if r["cad"] == t), None)})
+    n = len(rows)
+    return {"clips": n, "in_group": sum(r["in_group"] for r in rows),
+            "mean_group": round(sum(r["size"] for r in rows) / n, 1) if n else None,
+            "missed": [r for r in rows if not r["in_group"]]}
+
+
 # ------------------------------------------------------------------ output
 def counts(pairs: list[dict], n_parts: int) -> dict:
     c = {t: sum(p["tier"] == t for p in pairs) for t in TIERS}
     return {"parts": n_parts, "pairs": n_parts * (n_parts - 1) // 2, "lookalike": len(pairs), **c}
 
 
-def write(pairs: list[dict], rows: list[dict], out_dir: str | Path, step_g: float, source: str) -> dict:
+def write(pairs: list[dict], rows: list[dict], out_dir: str | Path, step_g: float | None, source: str) -> dict:
     out_dir = Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
     with open(out_dir / "spinrisk.csv", "w", newline="", encoding="utf-8") as f:
@@ -329,11 +378,16 @@ def write(pairs: list[dict], rows: list[dict], out_dir: str | Path, step_g: floa
             w.writerow({**p, "check": " | ".join(p["check"])})
     (out_dir / "lookalikes.json").write_text(json.dumps(lookalikes(pairs, rows), indent=1, ensure_ascii=False), encoding="utf-8")
     c = counts(pairs, len(rows))
+    fam = families(pairs)
+    c.update(families=len(fam), largest_family=max((len(f) for f in fam), default=0),
+             parts_in_families=sum(len(f) for f in fam), step_g=step_g)
+    (out_dir / "families.json").write_text(json.dumps(fam, indent=1, ensure_ascii=False), encoding="utf-8")
+    (out_dir / "spinrisk_summary.json").write_text(json.dumps({**c, "source": source}, indent=1), encoding="utf-8")
     (out_dir / "spinrisk.html").write_text(render(pairs, c, step_g, source), encoding="utf-8")
     return c
 
 
-def render(pairs: list[dict], c: dict, step_g: float, source: str) -> str:
+def render(pairs: list[dict], c: dict, step_g: float | None, source: str) -> str:
     def tr(p):
         w = "-" if p["weight_diff_g"] is None else f"{p['weight_diff_g']:+.0f} (±{p['weight_tol_g']:.0f})"
         chk = "<br>".join(html.escape(x) for x in p["check"]) or "<i>nothing the camera resolves</i>"
@@ -354,7 +408,7 @@ th{{background:#f2f5f3;font-weight:600}} .m{{font-family:ui-monospace,monospace;
 .person{{background:#5a2523}} .ai-only{{background:#5a4a14}} .weight-hold{{background:#1f3a5a}} .weight-stop{{background:#1f4a2c}} .tile span,.sub{{color:#9fb0a5}}}}
 </style></head><body>
 <h1>Look-alike risk map: spin camera + AI judge + scale</h1>
-<p class="sub">{html.escape(source)} · {c['parts']} parts, {c['pairs']} pairs · scale step {step_g:g} g · weights = CAD volume × density (estimates)</p>
+<p class="sub">{html.escape(source)} · {c['parts']} parts, {c['pairs']} pairs · {"no scale (camera + AI only)" if step_g is None else f"scale step {step_g:g} g · weights = CAD volume × density (estimates)"}</p>
 <p>A pair is listed when the hand-spun camera cannot tell the two parts apart by size and shape (sizes within ±{SIZE_TOL:.0%}
 because hand height varies, same proportions within {PROP_TOL}, same roundness). For each pair: what the scale does, and the
 features the AI has to see to tell them apart.</p>
@@ -367,14 +421,17 @@ features the AI has to see to tell them apart.</p>
 
 
 def main(argv=None) -> None:
-    """cad-match: python agent/spinrisk.py [--cache results/agent_cache] [--step-g 10] [--runs results/agent_runs]"""
+    """cad-match: python agent/spinrisk.py [--cache results/agent_cache] [--step-g 10 | --no-weight] [--runs results/agent_runs]"""
     import argparse
     ap = argparse.ArgumentParser(description=main.__doc__)
     ap.add_argument("--cache", default=r"C:/Users/26c04/Desktop/research/cad-match/results/agent_cache")
     ap.add_argument("--step-g", type=float, default=10.0, help="scale step in g (M20K: 10)")
+    ap.add_argument("--no-weight", action="store_true", help="no scale: camera + AI only (tiers ai-only / person)")
     ap.add_argument("--density", type=float, default=DENSITY)
     ap.add_argument("--weights", help="JSON {part: grams} (e.g. measured or from cadcheck weights) instead of volume x density")
     ap.add_argument("--runs", help="agent_runs folder: compare the AI's earlier answers with the map")
+    ap.add_argument("--clips", help="clips.csv (id,cutouts,truth): would group search (top 3 outline + look-alikes) keep the right part?")
+    ap.add_argument("--seeds", type=int, default=3, help="--clips: best outline matches that seed the group")
     a = ap.parse_args(argv)
     rows = load_agent_table(a.cache)
     if a.weights:
@@ -382,11 +439,13 @@ def main(argv=None) -> None:
         for r in rows:
             if r["part"] in w:
                 r["weight_g"] = w[r["part"]]
-    pairs = build(rows, a.step_g, a.density)
-    c = write(pairs, rows, a.cache, a.step_g, f"{len(rows)} CAD parts (agent CAD table)")
+    step = None if a.no_weight else a.step_g
+    pairs = build(rows, step, a.density)
+    c = write(pairs, rows, a.cache, step, f"{len(rows)} CAD parts (agent CAD table)")
     print(f"{c['parts']} parts, {c['pairs']} pairs: {c['lookalike']} camera look-alikes -> weight-stop {c['weight-stop']}, "
-          f"weight-hold {c['weight-hold']}, ai-only {c['ai-only']}, person {c['person']}")
-    print(f"wrote {Path(a.cache) / 'spinrisk.html'}, spinrisk.csv, lookalikes.json")
+          f"weight-hold {c['weight-hold']}, ai-only {c['ai-only']}, person {c['person']}; {c['families']} families "
+          f"(largest {c['largest_family']})")
+    print(f"wrote {Path(a.cache) / 'spinrisk.html'}, spinrisk.csv, lookalikes.json, families.json")
     if a.runs:
         ans = [json.loads(p.read_text(encoding="utf-8")) for p in Path(a.runs).glob("*/*/answer.json")]
         s = check_runs(pairs, ans)
@@ -394,6 +453,14 @@ def main(argv=None) -> None:
               f"(scale catches {s['weight_caught']}); 'none' missed {s['none_missed']}; no answer {s['no_answer']}")
         for x in sorted(set(s["not_in_map"])):
             print(f"  not in the map: {x}")
+    if a.clips:
+        look = lookalikes(pairs, rows)
+        cl = list(csv.DictReader(open(a.clips, encoding="utf-8")))
+        g = group_coverage(look, cl, a.seeds)
+        print(f"group search (top {a.seeds} outline + look-alikes): right part in the group for {g['in_group']}/{g['clips']} "
+              f"clips with CAD, mean group {g['mean_group']} of {len(rows)} parts")
+        for r in g["missed"]:
+            print(f"  {r['id']}: right part NOT in the group (outline rank {r['outline_rank']}, group of {r['size']})")
 
 
 if __name__ == "__main__":
