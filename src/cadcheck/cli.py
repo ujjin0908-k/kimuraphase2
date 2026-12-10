@@ -81,6 +81,8 @@ def main(argv=None):
     rm.add_argument("--cad-dir"); rm.add_argument("--cam-h", type=float, default=500.0)
     rm.add_argument("--random", type=int, default=0, help="demo only: add N random invented parts")
     rm.add_argument("--out", default="out/riskmap.html")
+    rm.add_argument("--spin", action="store_true", help="map for the hand-spun camera + AI judge (cad-match) + weight link")
+    rm.add_argument("--step-g", type=float, default=10.0, help="--spin: scale step in g (M20K: 10)")
     sc = sub.add_parser("scale", help="time a check against a large random CAD library (weight-first vs all)")
     sc.add_argument("--n", type=int, default=200); sc.add_argument("--out", default="out/scale.json")
     r = sub.add_parser("report"); r.add_argument("results"); r.add_argument("html")
@@ -148,8 +150,12 @@ def main(argv=None):
         from .baseline import main as compare
         compare(a.per_part, a.dirs, a.out)
     elif a.cmd == "riskmap":
-        from .riskmap import main as riskmap
-        riskmap(a.cad_dir, a.cam_h, a.out, a.out.replace(".html", ".csv"), a.random)
+        if a.spin:
+            from .riskmap import spin_main
+            spin_main(a.cad_dir, a.cam_h, a.step_g, os.path.dirname(a.out) or "out", a.random)
+        else:
+            from .riskmap import main as riskmap
+            riskmap(a.cad_dir, a.cam_h, a.out, a.out.replace(".html", ".csv"), a.random)
     elif a.cmd == "weights":
         from .weights import main as weights
         weights(a.cad_dir, a.measured, a.out)

@@ -136,3 +136,31 @@ def test_riskmap_rules_match_the_station():
     assert classify(0.0, 2.1, 4.3, th)[0] == "HOLD"       # hole moved, same weight: one check only
     assert classify(-2.2, 4.7, 0.0, th)[0] == "HOLD"      # blind hole: neither
     assert classify(-4.4, 2.6, 0.0, th)[0] == "HOLD"      # cross-hole: weight only, not far
+
+
+def test_spinrisk_tiers():
+    """Spin-camera risk map: size/proportion separates; same size -> scale tiers; same weight -> features or person."""
+    import trimesh
+    from cadcheck import spinrisk as sr
+    def f(pn, mesh):
+        return sr.features_from_mesh(pn, mesh, 60_000)
+    shaft = trimesh.creation.cylinder(radius=10, height=80, sections=96)
+    tube = trimesh.creation.annulus(r_min=6, r_max=10, height=80, sections=96)          # same outline, bored
+    block = trimesh.creation.box((80, 40, 10))
+    rows = [f("SHAFT", shaft), f("TUBE", tube), f("BLOCK", block)]
+    assert rows[0]["round_about_axis"] == "long" and rows[1]["through_holes"] == 1
+    pairs = {(p["a"], p["b"]): p for p in sr.build(rows, step_g=10)}
+    assert ("SHAFT", "BLOCK") not in pairs and ("TUBE", "BLOCK") not in pairs     # shape tells them apart
+    p = pairs[("SHAFT", "TUBE")]
+    assert p["tier"] == "weight-stop" and any("through-holes" in c for c in p["check"])
+    # same weight forced: the bore is the only difference -> ai-only, with the bore in the checklist
+    rows[1]["weight_g"] = rows[0]["weight_g"] = 200.0
+    p = sr.pair(rows[0], rows[1], 10)
+    assert p["tier"] == "ai-only" and any("bore" in c for c in p["check"])
+    twin = dict(rows[0], part="SHAFT2")
+    assert sr.pair(rows[0], twin, 10)["tier"] == "person"
+    text = sr.describe(sr.lookalikes([p], rows[:2])["TUBE"], measured_g=201)
+    assert "SHAFT" in text and "scale reads 201 g" in text and "1 vs 0" in text           # written from TUBE's side
+    s = sr.check_runs([p], [{"truth": "SHAFT", "answer": "TUBE"}, {"truth": "none", "answer": "SHAFT"},
+                             {"truth": "TUBE", "answer": "TUBE"}])
+    assert s["wrong_cad_for_cad"] == 1 and s["in_map"] == 1 and s["none_missed"] == 1

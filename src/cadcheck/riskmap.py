@@ -136,6 +136,41 @@ def main(cad_dir: str | None = None, cam_h: float = 500.0, out_html: str = "out/
     return rows
 
 
+def _library(cad_dir: str | None, cam_h: float, random_n: int = 0):
+    if cad_dir:
+        from .session import load_library
+        os.makedirs("out", exist_ok=True)
+        return load_library(cad_dir, cam_h, os.path.join("out", "cad_library.pkl")), None
+    from .demo import load_library
+    refs = dict(load_library())
+    if random_n:
+        from multiprocessing import Pool
+        from .scale import _build
+        with Pool(4) as pool:
+            refs.update({pn: r for pn, r in pool.map(_build, range(random_n)) if r is not None})
+    return refs, "demo library (invented parts)" + (f" + {random_n} random parts" if random_n else "")
+
+
+def spin_main(cad_dir: str | None = None, cam_h: float = 500.0, step_g: float = 10.0, out_dir: str = "out", random_n: int = 0):
+    """Risk map for the hand-spun camera + AI judge (cad-match agent/) with the weight link (spinrisk.py).
+    Weights use each part's material (materials.csv) where known, else steel. Prints anonymous totals only."""
+    from . import spinrisk
+    t0 = time.time()
+    refs, source = _library(cad_dir, cam_h, random_n)
+    rows = []
+    for pn, r in refs.items():
+        f = spinrisk.features_from_mesh(pn, r.mesh)
+        f["weight_g"] = round(r.weight_g, 1)
+        rows.append(f)
+    pairs = spinrisk.build(rows, step_g)
+    c = spinrisk.write(pairs, rows, out_dir, step_g, source or f"{len(refs)} CAD files")
+    print(f"{c['parts']} parts, {c['pairs']} pairs in {time.time() - t0:.0f} s: {c['lookalike']} camera look-alikes -> "
+          f"weight-stop {c['weight-stop']}, weight-hold {c['weight-hold']}, ai-only {c['ai-only']}, person {c['person']} "
+          f"(scale step {step_g:g} g)")
+    print(f"wrote {out_dir}/spinrisk.html, spinrisk.csv, lookalikes.json (part numbers inside: keep on this PC)")
+    return pairs, c
+
+
 TEMPLATE = """<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Look-alike Risk Map</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500&family=Noto+Sans+JP:wght@400;500&display=swap">
