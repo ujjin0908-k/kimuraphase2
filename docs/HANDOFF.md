@@ -100,12 +100,18 @@ Start here in the next chat. Private repo: `ujjin0908-k/kimuraphase2` (team has 
 - Sharing with teammates: options given — show in person; an anonymised copy (part numbers → P01–P60) via a `riskmap --anonymous` option (not built yet, owner to decide); full copy only by USB/in person with supervisor or Kimura OK.
 - No code changes since `6b4ca8b`. Lab results, materials run and pitch feedback not recorded here yet.
 
+## Session 9 (9–10 Dec): scale arrived, weight-only link to Fuke
+- Status: scale arrived; LED panel not yet → outline check on real parts untested. Scale model/step and interface (USB/serial?) still to confirm; default `--step-g 10`.
+- Weekly report week 10: https://claude.ai/artifact/CQ2vS8Gt1hMt9JD39HEFTX (have / connect now / waiting).
+- Built `src/cadcheck/link.py` (`0a0a4ed`): `cadcheck link` = local HTTP `POST /check {sheet, recognized, weight_g}` → OK/HOLD/STOP from the sheet part's CAD weight; `cadcheck weigh` = one check by hand. Rules: camera ≠ sheet → STOP; > 5× tol → STOP; > tol → HOLD; another CAD's weight fits too → HOLD; no CAD → HOLD; else OK. Tol = max(0.6 g, step) + 0.5 %. Optional A&D serial scale (`--scale-port`, untested on hardware). Log `out/link_log.csv`. CAD weights cached `out/link_weights.json`. Guide for Fuke: `docs/fuke-link.md`; one-page guide https://claude.ai/artifact/6CvxGyycu3wkLuiHkbcaha . 20 tests pass.
+- shortcut: weight-only gate gives OK when no other CAD weight fits; outline (LED) and parts without CAD not covered. Upgrade when the LED panel arrives: add the outline check behind the same endpoint.
+
 ## Next
-1. Lab with real parts: LED panel (or tablet), marker + checkerboard (print or `cadcheck screen`), camera height, two photos per placement, weigh 3×; `cadcheck session`.
-2. Run `cadcheck materials` on the sheet PDFs; if found, `--write` and rerun weights/riskmap; update slides 2 and 10.
-3. Size the station for Kimura's parts (field/camera, outline limit vs mm/px); rerun bench on the 60 CAD.
-4. Ask Fuke how his weight check gets its reference; ask Kimura for materials and 2 STEP re-exports.
-5. Decide how to share the Kimura risk map with the team (build `riskmap --anonymous` if option 2).
+1. On the laptop: update the code (link.py, cli.py, fuke-link.md; plus materials.py, weights.py, cad.py if not yet), start `cadcheck link`, weigh real parts 3× each and check the verdicts; `cadcheck weights --measured` for CAD vs real weight.
+2. With Fuke: agree how his program sends the part number (HTTP snippet in docs/fuke-link.md, or a file/other input to add).
+3. Confirm the scale's step and port; LED panel delivery date; then the outline test on real parts.
+4. `cadcheck materials` on the sheet PDFs; Kimura: materials, 2 STEP re-exports.
+5. Decide how to share the Kimura risk map with the team (`riskmap --anonymous` if wanted).
 
 ## Rules
 See `CLAUDE.md`. No Kimura data in the repo; estimates labelled; wrong parts accepted = 0; update the vault "Artifacts & Handover" note at session end.
